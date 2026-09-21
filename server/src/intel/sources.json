@@ -1,0 +1,45 @@
+{
+  "rotowire": {
+    "url": "https://www.rotowire.com/rss/news.php?sport=NBA",
+    "cadenceMinutes": 15
+  },
+  "googleNews": {
+    "cadenceMinutes": 60,
+    "queries": [
+      "\"fantasy basketball\" when:2d",
+      "\"fantasy basketball\" site:sports.yahoo.com when:7d",
+      "\"fantasy basketball\" site:espn.com when:7d",
+      "NBA site:nbcsports.com/fantasy when:3d",
+      "site:hashtagbasketball.com when:7d",
+      "NBA injury OR \"out for the season\" OR \"starting lineup\" when:1d"
+    ],
+    "perPlayerTop": 60,
+    "perPlayerCadenceMinutes": 1440
+  },
+  "reddit": {
+    "url": "https://www.reddit.com/r/fantasybball/hot/.rss?limit=100",
+    "cadenceMinutes": 30
+  },
+  "bluesky": {
+    "cadenceMinutes": 30,
+    "handles": [
+      "thesteinline.bsky.social",
+      "jakelfischer.bsky.social",
+      "mikeascotto.bsky.social",
+      "keithsmithnba.bsky.social",
+      "rotoworld-hoops.bsky.social",
+      "raphiellej.blacksky.app",
+      "underdognba.bsky.social",
+      "dantitus.bsky.social",
+      "ethosfantasynba.bsky.social"
+    ]
+  },
+  "espn": {
+    "cadenceMinutes": 360,
+    "topPlayers": 200
+  },
+  "x": {
+    "cadenceMinutes": 60,
+    "dailyReadCap": 300
+  }
+}

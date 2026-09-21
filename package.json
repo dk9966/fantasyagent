@@ -1,0 +1,15 @@
+{
+  "name": "fantasyagent",
+  "private": true,
+  "packageManager": "pnpm@10.14.0",
+  "scripts": {
+    "setup": "pnpm install && pnpm --filter server run db:migrate",
+    "dev": "pnpm --parallel --filter client --filter server dev",
+    "build": "pnpm --filter client build && pnpm --filter server build",
+    "test": "pnpm --filter server test",
+    "db:up": "docker compose up -d postgres"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  }
+}

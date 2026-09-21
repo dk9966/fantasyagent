@@ -1,0 +1,19 @@
+{
+  "id": "0000_init",
+  "prevId": "",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {},
+  "schemas": {},
+  "enums": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "checks": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
