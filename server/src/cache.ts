@@ -7,6 +7,11 @@ const memory = new Map<string, { value: unknown; expiresAt: number }>();
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
 
+export async function invalidate(kind: string, key: string): Promise<void> {
+  memory.delete(`${kind}:${key}`);
+  await db.delete(fetchCache).where(and(eq(fetchCache.kind, kind), eq(fetchCache.key, key)));
+}
+
 export async function cached<T>(
   kind: string,
   key: string,

@@ -1,6 +1,7 @@
 export type Team = {
   id: string;
   name: string;
+  leagueKey: string;
   leagueName: string;
   season: string;
   autoLineup: boolean;
@@ -61,28 +62,44 @@ export type BoardPlayer = {
 export type DraftCandidate = {
   player: BoardPlayer;
   score: number;
-  blended: number;
+  winRate: number;
   survivalNext: number;
   likelyAvailableNext: boolean;
   fillsOpenSlot: boolean;
   valueByBuild: Array<{ buildId: string; value: number }>;
   strengths: Category[];
   weaknesses: Category[];
+  swings: Category[];
   reasons: string[];
 };
 
 export type BuildFit = {
   build: { id: string; punt: Category[] };
   fit: number;
-  rosterStrength: number;
-  simulatedValue: number;
   anchors: BoardPlayer[];
+};
+
+export type Rival = {
+  slot: number;
+  players: number;
+  leans: Category[];
+  winProb: number;
+  expectedCats: number;
+  ahead: Category[];
+  behind: Category[];
+};
+
+export type DraftField = {
+  buildId: string;
+  winRate: number;
+  edge: Partial<Record<Category, number>>;
+  rivals: Rival[];
 };
 
 export type Draft = {
   id: string;
   status: "prep" | "live" | "done";
-  mode: "yahoo" | "practice";
+  mode: "yahoo" | "practice" | "manual";
   draftPosition: number | null;
   numTeams: number;
   rosterSize: number;
@@ -103,6 +120,16 @@ export type DraftPickRow = {
   team: string;
   positions: string[];
   isOurs: boolean;
+  slot: number;
+};
+
+export type AvailablePlayer = {
+  playerKey: string;
+  name: string;
+  team: string;
+  positions: string[];
+  adp: number | null;
+  injuryStatus: string | null;
 };
 
 export type IntelBullet = {
@@ -139,7 +166,15 @@ export type DraftPlan = {
 };
 
 export type DraftReview = {
-  teams: Array<{ teamKey: string; name: string; isOurs: boolean; scores: Record<Category, number>; total: number; strong: Category[] }>;
+  teams: Array<{
+    teamKey: string;
+    name: string;
+    isOurs: boolean;
+    scores: Record<Category, number>;
+    total: number;
+    strong: Category[];
+    winProb: number | null;
+  }>;
   ourRankByCategory: Record<Category, number>;
   picks: Array<{ pick: number; round: number; took: string; recommended: string | null; followed: boolean }>;
   followedRate: number | null;
@@ -158,6 +193,8 @@ export type DraftState = {
   ourPicks: number[];
   ourNextPick: number | null;
   picks: DraftPickRow[];
+  available: AvailablePlayer[];
+  clockSlot: number | null;
   roster: BoardPlayer[];
   recommendation: {
     round: number;
@@ -166,8 +203,10 @@ export type DraftState = {
     builds: BuildFit[];
     weights: Array<{ buildId: string; weight: number }>;
     openSlots: string[];
+    field: DraftField;
     candidates: DraftCandidate[];
   };
+  slotNames: Record<number, string>;
   categories: Category[];
   boardHash: string;
 };
@@ -189,7 +228,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(body || res.statusText);
+    let message = body || res.statusText;
+    try {
+      const json = JSON.parse(body) as { error?: string };
+      if (typeof json.error === "string") message = json.error;
+    } catch {
+      // The body is not JSON.
+    }
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
@@ -222,8 +268,10 @@ export const api = {
   approve: (id: string) => request(`/api/proposals/${id}/approve`, { method: "POST" }),
   reject: (id: string) => request(`/api/proposals/${id}/reject`, { method: "POST" }),
   draft: (id: string, full = false) => request<DraftState>(`/api/teams/${id}/draft${full ? "?full=1" : ""}`),
-  patchDraft: (id: string, body: { draftPosition?: number | null; committedBuild?: string | null }) =>
-    request<{ draft: Draft }>(`/api/teams/${id}/draft`, { method: "PATCH", body: JSON.stringify(body) }),
+  patchDraft: (
+    id: string,
+    body: { draftPosition?: number | null; committedBuild?: string | null; numTeams?: number; rosterSize?: number },
+  ) => request<{ draft: Draft }>(`/api/teams/${id}/draft`, { method: "PATCH", body: JSON.stringify(body) }),
   refreshProjections: (id: string) =>
     request<{ ok: true; players: number }>(`/api/teams/${id}/draft/refresh`, { method: "POST" }),
   draftPick: (id: string, playerKey: string, teamKey?: string) =>
@@ -235,4 +283,7 @@ export const api = {
   recentIntel: (limit = 30) => request<{ facts: IntelFeedItem[] }>(`/api/intel/recent?limit=${limit}`),
   runIntel: () => request<Record<string, unknown>>("/api/intel/run", { method: "POST" }),
   logout: () => request("/auth/logout", { method: "POST" }),
+  localLogin: () => request<{ ok: true }>("/auth/local", { method: "POST" }),
+  openLocalDraft: (body: { numTeams: number; rosterSize: number; draftPosition: number | null }) =>
+    request<{ teamId: string }>("/api/local-draft", { method: "POST", body: JSON.stringify(body) }),
 };

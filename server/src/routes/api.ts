@@ -12,6 +12,7 @@ import { runTradeScan } from "../jobs/trades.js";
 import { runWaiverScan } from "../jobs/waivers.js";
 import { ensureLocks, lockMap, setLock } from "../locks.js";
 import { rosterWithContext } from "../jobs/context.js";
+import { isLocalTeam, LOCAL_ROSTER_SIZE, openLocalDraft } from "../draft/local.js";
 import { draftRoutes } from "./draft.js";
 import { ownedTeam } from "./owned.js";
 
@@ -68,6 +69,23 @@ apiRoutes.post("/teams/sync", async (c) => {
   return c.json({ teams: saved });
 });
 
+apiRoutes.post("/local-draft", async (c) => {
+  const body = await c.req
+    .json<{ numTeams?: number; rosterSize?: number; draftPosition?: number | null; reset?: boolean }>()
+    .catch(() => ({}) as { numTeams?: number; rosterSize?: number; draftPosition?: number | null; reset?: boolean });
+  try {
+    const result = await openLocalDraft(c.get("userId"), {
+      numTeams: body.numTeams ?? 12,
+      rosterSize: body.rosterSize ?? LOCAL_ROSTER_SIZE,
+      draftPosition: body.draftPosition ?? null,
+      reset: Boolean(body.reset),
+    });
+    return c.json(result);
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+  }
+});
+
 apiRoutes.get("/teams", async (c) => {
   const userId = c.get("userId");
   const rows = await db.select().from(teams).where(eq(teams.userId, userId));
@@ -99,6 +117,21 @@ apiRoutes.patch("/teams/:id", async (c) => {
 apiRoutes.get("/teams/:id/roster", async (c) => {
   const team = await ownedTeam(c.get("userId"), c.req.param("id"));
   if (!team) return c.json({ error: "not found" }, 404);
+  if (isLocalTeam(team)) {
+    return c.json({
+      date: todayInNewYork(),
+      editKey: "",
+      usesFaab: false,
+      waiverType: "",
+      rosterPositions: [],
+      lastLineupRunAt: null,
+      lastLineupResult: null,
+      lastWaiverRunAt: null,
+      lastTradeRunAt: null,
+      autoLineup: false,
+      players: [],
+    });
+  }
   const yahoo = await yahooForUser(team.userId);
   const settings = await yahoo.leagueSettings(team.leagueKey);
   const date = c.req.query("date") || (isIsoDate(settings.editKey) ? settings.editKey : todayInNewYork());

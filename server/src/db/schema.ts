@@ -204,7 +204,7 @@ export const drafts = pgTable("drafts", {
   leagueKey: text("league_key").notNull(),
   /** prep | live | done */
   status: text("status").notNull().default("prep"),
-  /** yahoo | practice */
+  /** yahoo | practice | manual */
   mode: text("mode").notNull().default("yahoo"),
   draftPosition: integer("draft_position"),
   numTeams: integer("num_teams").notNull(),

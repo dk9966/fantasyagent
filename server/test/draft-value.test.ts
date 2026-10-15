@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { CATEGORIES, EMPTY_LINE, G_FRACTION, leagueCategories, type StatLine } from "../src/draft/categories.ts";
-import { availabilityFactor, buildPool, categoryScores, valueUnder } from "../src/draft/value.ts";
+import { availabilityFactor, buildPool, categoryScores, seasonScores, valueUnder } from "../src/draft/value.ts";
 import { blendProjection, MAX_MINUTES_SHIFT, type ProjectionRow } from "../src/projections/blend.ts";
 
 function line(partial: Partial<StatLine>): StatLine {
@@ -68,11 +68,27 @@ describe("valueUnder", () => {
 });
 
 describe("availabilityFactor", () => {
-  it("is zero for no games and tops out at a full season", () => {
+  it("is the share of the 82-game schedule, capped at a full season", () => {
     assert.equal(availabilityFactor(0), 0);
-    assert.equal(availabilityFactor(70), 1);
+    assert.equal(availabilityFactor(41), 0.5);
+    assert.equal(availabilityFactor(82), 1);
     assert.equal(availabilityFactor(140), 1);
-    assert.ok(availabilityFactor(35) > 0.6 && availabilityFactor(35) < 1);
+  });
+});
+
+describe("seasonScores", () => {
+  const absent = categoryScores(EMPTY_LINE, pool);
+
+  it("scores a missed game as an empty box line: below the pool in points, spared turnovers, neutral in percentages", () => {
+    assert.ok(absent.PTS < 0);
+    assert.ok(absent.TO > 0);
+    assert.equal(Math.abs(absent["FT%"]), 0);
+  });
+
+  it("makes a star who plays half the games worth less than a durable average player", () => {
+    const star = seasonScores(categoryScores(line({ PTS: 30, REB: 5, TO: 2, FTM: 6, FTA: 7, FGM: 10, FGA: 20 }), pool), 0.5, absent);
+    const steady = seasonScores(categoryScores(line({ PTS: 20, REB: 5, TO: 2, FTM: 4, FTA: 5, FGM: 8, FGA: 16 }), pool), 1, absent);
+    assert.ok(star.PTS < steady.PTS);
   });
 });
 
@@ -95,19 +111,20 @@ describe("blendProjection", () => {
   it("blends 60/40 toward the projection", () => {
     const p = blendProjection(row);
     assert.ok(Math.abs(p.perGame.PTS - (20 * 0.6 + 30 * 0.4)) < 1e-9);
-    assert.equal(p.gp, 70);
+    assert.equal(p.gp, 70 * 0.6 + 60 * 0.4);
   });
 
-  it("ignores a thin prior season", () => {
+  it("ignores a thin prior season for stats but lets it lower expected games", () => {
     const p = blendProjection({ ...row, lastSeason: { perGame: line({ PTS: 30 }), gp: 10 } });
     assert.equal(p.perGame.PTS, 20);
+    assert.equal(p.gp, 70 * 0.6 + 10 * 0.4);
   });
 
   it("bounds the minutes shift and subtracts games out", () => {
     const p = blendProjection(row, { minutesShift: 0.5, gamesOut: 20 });
     assert.equal(p.applied.minutesShift, MAX_MINUTES_SHIFT);
     assert.ok(Math.abs(p.perGame.PTS - 24 * (1 + MAX_MINUTES_SHIFT)) < 1e-9);
-    assert.equal(p.gp, 50);
+    assert.equal(p.gp, 66 - 20);
   });
 
   it("zeroes games when out for the season", () => {

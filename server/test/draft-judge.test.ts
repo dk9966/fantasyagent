@@ -23,6 +23,7 @@ function mockModel(json: string) {
 
 const cats: Category[] = [...CATEGORIES];
 const zero = Object.fromEntries(cats.map((c) => [c, 0])) as CategoryScores;
+const field = { build: "balanced", winRate: 0.5, rivals: [] };
 
 function player(key: string, s: Partial<CategoryScores>): BoardPlayer {
   return {
@@ -37,13 +38,14 @@ function player(key: string, s: Partial<CategoryScores>): BoardPlayer {
     gp: 70,
     scores: { ...zero, ...s },
     availability: 1,
+    season: { ...zero, ...s },
   };
 }
 
 describe("commentOnPick", () => {
   it("returns validated commentary", async () => {
     const out = await commentOnPick(
-      { round: 1, currentPick: 5, ourNextPick: 20, openSlots: [], builds: [], roster: { players: [], categoryProfile: {} }, candidates: [] },
+      { round: 1, currentPick: 5, ourNextPick: 20, openSlots: [], builds: [], field, roster: { players: [], categoryProfile: {} }, candidates: [] },
       mockModel(
         JSON.stringify({
           pick: "Victor Wembanyama",
@@ -62,7 +64,7 @@ describe("commentOnPick", () => {
   it("rejects output that breaks the schema", async () => {
     await assert.rejects(
       commentOnPick(
-        { round: 1, currentPick: 5, ourNextPick: 20, openSlots: [], builds: [], roster: { players: [], categoryProfile: {} }, candidates: [] },
+        { round: 1, currentPick: 5, ourNextPick: 20, openSlots: [], builds: [], field, roster: { players: [], categoryProfile: {} }, candidates: [] },
         mockModel(JSON.stringify({ pick: "X", whyNow: "y" })),
       ),
     );
@@ -72,7 +74,7 @@ describe("commentOnPick", () => {
 describe("writePlan", () => {
   it("returns a validated plan", async () => {
     const plan = await writePlan(
-      { slot: 5, numTeams: 12, ourPicks: [5, 20], builds: [], rounds: [] },
+      { slot: 5, numTeams: 12, ourPicks: [5, 20], builds: [], field, rounds: [] },
       mockModel(
         JSON.stringify({
           summary: "Take the best big, then guards.",
@@ -105,6 +107,7 @@ describe("reviewDraft", () => {
       ourTeamKey: "us",
       teamNames: new Map([["them", "Rivals"]]),
       categories: cats,
+      rosterSize: 2,
       recommendations: new Map([
         [1, [{ playerKey: "a", name: "a", score: 3 }]],
         [4, [{ playerKey: "c", name: "c", score: 1 }]],
@@ -116,5 +119,8 @@ describe("reviewDraft", () => {
     assert.deepEqual(review.picks.map((p) => p.followed), [true, false]);
     assert.equal(review.followedRate, 0.5);
     assert.ok(review.teams.find((t) => t.isOurs)?.strong.includes("BLK"));
+    assert.equal(review.teams.find((t) => t.isOurs)?.winProb, null);
+    const vsRivals = review.teams.find((t) => t.teamKey === "them")?.winProb;
+    assert.ok(vsRivals != null && vsRivals > 0 && vsRivals < 1);
   });
 });

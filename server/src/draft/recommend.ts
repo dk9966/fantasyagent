@@ -1,29 +1,30 @@
 /**
- * Turn the board, our roster, and the pick clock into ranked candidates.
- * Deterministic; the LLM only explains what comes out of here.
+ * Turn the board, every roster, and the pick clock into ranked candidates.
+ * A candidate's score is our chance of winning a week if we take him and the
+ * rest of the room drafts to form. Deterministic; the LLM only explains it.
  */
 import { BENCH_SLOTS, positionEligible } from "../lineup/solver.js";
 import type { Board, BoardPlayer } from "./board.js";
 import { type Category } from "./categories.js";
-import {
-  blendedValue,
-  buildFit,
-  buildWeights,
-  candidateBuilds,
-  playerValue,
-  type Build,
-  type BuildFit,
-} from "./punt.js";
+import { openRoom, outlook, playOut, type Outlook, type Room } from "./field.js";
+import { slotOfPick } from "./order.js";
+import { buildFit, buildWeights, candidateBuilds, playerValue, preferenceOrder, type BuildFit } from "./punt.js";
 
-/** Candidates this close to the top score are near-ties; break them by scarcity. */
-export const TIE_MARGIN = 0.3;
+/** Candidates this close to the top score (in win rate) are near-ties; break them by scarcity. */
+export const TIE_MARGIN = 0.005;
 /** Players below this projected games count get a durability note. */
 const THIN_SEASON_GAMES = 60;
-/** When open starting slots nearly equal picks left, a player who fills none costs this much. */
-const NO_SLOT_PENALTY = 0.75;
-/** When every remaining pick is needed to fill a slot, non-fillers drop to the bottom of the board. */
-const MUST_FILL_PENALTY = 5;
+/** When open starting slots nearly equal picks left, a player who fills none costs this much win rate. */
+const NO_SLOT_PENALTY = 0.02;
+/** When every remaining pick is needed to fill a slot, non-fillers drop below every filler. */
+const MUST_FILL_PENALTY = 1;
 const SLOT_SLACK = 2;
+/** Candidates are played out under this many of the leading builds. */
+const SCORED_BUILDS = 3;
+/** A category whose chance against the field moves this much is called out. */
+const SWING_MIN = 0.01;
+/** A category we win at least this often against a rival counts as ours. */
+const FAVORED = 0.6;
 
 /** Probability a player is still on the board at `pick`. Spread widens as drafts diverge from ADP. */
 export function survivalAt(adp: number | null, pick: number, round: number): number {
@@ -55,8 +56,10 @@ export function openStartingSlots(
 
 export type Candidate = {
   player: BoardPlayer;
+  /** Win rate after the roster-slot penalty; what the list is sorted by. */
   score: number;
-  blended: number;
+  /** Our chance of winning a week against the average rival if we take him. */
+  winRate: number;
   survivalNext: number;
   likelyAvailableNext: boolean;
   fillsOpenSlot: boolean;
@@ -64,7 +67,31 @@ export type Candidate = {
   valueByBuild: Array<{ buildId: string; value: number }>;
   strengths: Category[];
   weaknesses: Category[];
+  /** Categories he moves most against the field, compared with the leading build's default pick. */
+  swings: Category[];
   reasons: string[];
+};
+
+/** One other team as the leading build sees it at the end of the draft. */
+export type Rival = {
+  slot: number;
+  /** Players drafted so far. */
+  players: number;
+  /** Categories this team appears to be conceding. */
+  leans: Category[];
+  winProb: number;
+  expectedCats: number;
+  /** Categories we are favored to win against them, and the ones we are expected to lose. */
+  ahead: Category[];
+  behind: Category[];
+};
+
+export type Field = {
+  buildId: string;
+  winRate: number;
+  /** Our mean chance of winning each category across rivals. */
+  edge: Partial<Record<Category, number>>;
+  rivals: Rival[];
 };
 
 export type Recommendation = {
@@ -74,6 +101,7 @@ export type Recommendation = {
   builds: BuildFit[];
   weights: Array<{ buildId: string; weight: number }>;
   openSlots: string[];
+  field: Field;
   candidates: Candidate[];
 };
 
@@ -85,6 +113,32 @@ function strengthsAndWeaknesses(player: BoardPlayer, categories: Category[]): { 
   };
 }
 
+function swingsOf(edge: Outlook["edge"], baseline: Outlook["edge"], categories: Category[]): Category[] {
+  return categories
+    .map((cat) => ({ cat, lift: (edge[cat] ?? 0) - (baseline[cat] ?? 0) }))
+    .filter(({ lift }) => lift >= SWING_MIN)
+    .sort((a, b) => b.lift - a.lift)
+    .slice(0, 2)
+    .map(({ cat }) => cat);
+}
+
+function fieldOf(lead: Outlook, buildId: string, room: Room): Field {
+  return {
+    buildId,
+    winRate: lead.winRate,
+    edge: lead.edge,
+    rivals: lead.rivals.map(({ slot, matchup }) => ({
+      slot,
+      players: room.seats.get(slot)?.length ?? 0,
+      leans: [...(room.leans.get(slot) ?? [])],
+      winProb: matchup.winProb,
+      expectedCats: matchup.expectedCats,
+      ahead: room.categories.filter((c) => (matchup.categories[c] ?? 0) >= FAVORED),
+      behind: room.categories.filter((c) => (matchup.categories[c] ?? 0) <= 1 - FAVORED),
+    })),
+  };
+}
+
 function describe(
   c: Omit<Candidate, "reasons">,
   top: BuildFit | undefined,
@@ -93,6 +147,7 @@ function describe(
 ): string[] {
   const reasons: string[] = [];
   if (c.strengths.length) reasons.push(`Adds ${c.strengths.join(", ")}`);
+  if (c.swings.length) reasons.push(`Swings ${c.swings.join(", ")} against the field`);
   if (top && top.build.punt.length) {
     const hurt = c.weaknesses.filter((w) => top.build.punt.includes(w));
     if (hurt.length) reasons.push(`${hurt.join(" and ")} weakness is free under ${top.build.punt.join("+")} punt`);
@@ -113,9 +168,12 @@ function describe(
 
 export function recommend(opts: {
   board: Board;
-  taken: ReadonlySet<string>;
+  /** Every pick made so far, any team. */
+  picks: Array<{ pick: number; playerKey: string }>;
   ourPlayerKeys: ReadonlySet<string>;
   rosterPositions: Array<{ position: string; count: number }>;
+  numTeams: number;
+  rosterSize: number;
   currentPick: number;
   round: number;
   /** Our pick numbers still to come, including the one on the clock if it is ours. */
@@ -125,28 +183,33 @@ export function recommend(opts: {
 }): Recommendation {
   const { board } = opts;
   const categories = board.categories;
-  const available = board.players.filter((p) => !opts.taken.has(p.playerKey));
+  const taken = new Set(opts.picks.map((p) => p.playerKey));
+  const available = board.players.filter((p) => !taken.has(p.playerKey));
   const roster = board.players.filter((p) => opts.ourPlayerKeys.has(p.playerKey));
 
   const picksAfterThis = opts.remainingPicks.filter((p) => p > opts.currentPick);
   const ourNextPick = picksAfterThis[0] ?? null;
 
-  const builds: Build[] = candidateBuilds(categories);
-  const fits = builds
-    .map((build) =>
-      buildFit({
-        build,
-        categories,
-        roster: roster.map((p) => p.scores),
-        available,
-        remainingPicks: opts.remainingPicks,
-      }),
-    )
-    .sort((a, b) => b.fit - a.fit);
+  const room = openRoom({
+    board,
+    picks: opts.picks,
+    ourPlayerKeys: opts.ourPlayerKeys,
+    ourSlot: slotOfPick(opts.remainingPicks[0] ?? opts.currentPick, opts.numTeams),
+    remainingPicks: opts.remainingPicks,
+    numTeams: opts.numTeams,
+    rosterSize: opts.rosterSize,
+    fromPick: opts.currentPick,
+  });
+
+  const orders = new Map(candidateBuilds(categories).map((build) => [build.id, { build, order: preferenceOrder(available, build, categories) }]));
+  const fits = [...orders.values()].map(({ build, order }) => buildFit(build, room, order, available)).sort((a, b) => b.fit - a.fit);
   const weights = buildWeights(fits, opts.round, opts.committedBuild);
   const leading = [...fits]
     .sort((a, b) => (weights.get(b.build.id) ?? 0) - (weights.get(a.build.id) ?? 0) || b.fit - a.fit)
-    .slice(0, 3);
+    .slice(0, SCORED_BUILDS)
+    .filter((f) => (weights.get(f.build.id) ?? 0) > 0);
+  const lead = leading[0]!;
+  const baseline = outlook(room, playOut(room, orders.get(lead.build.id)!.order).seats);
 
   const openSlots = openStartingSlots(opts.rosterPositions, roster);
   const mustFill = openSlots.length > 0 && opts.remainingPicks.length <= openSlots.length;
@@ -154,14 +217,24 @@ export function recommend(opts: {
   const slotPenalty = mustFill ? MUST_FILL_PENALTY : tight ? NO_SLOT_PENALTY : 0;
 
   const scored = available.map((player) => {
-    const blended = blendedValue(player, fits, weights, categories);
+    let winRate = 0;
+    let weightSum = 0;
+    let leadEdge = baseline.edge;
+    for (const f of leading) {
+      const w = weights.get(f.build.id)!;
+      const result = outlook(room, playOut(room, orders.get(f.build.id)!.order, player).seats);
+      winRate += w * result.winRate;
+      weightSum += w;
+      if (f === lead) leadEdge = result.edge;
+    }
+    winRate /= weightSum;
+
     const fillsOpenSlot = openSlots.some((slot) => positionEligible(player.positions, slot));
     const survivalNext = ourNextPick == null ? 0 : survivalAt(player.adp, ourNextPick, opts.round);
-    const penalty = fillsOpenSlot ? 0 : slotPenalty;
     const base: Omit<Candidate, "reasons"> = {
       player,
-      blended,
-      score: blended - penalty,
+      winRate,
+      score: winRate - (fillsOpenSlot ? 0 : slotPenalty),
       survivalNext,
       likelyAvailableNext: survivalNext >= 0.6,
       fillsOpenSlot,
@@ -169,6 +242,7 @@ export function recommend(opts: {
         buildId: f.build.id,
         value: playerValue(player, new Set(f.build.punt), categories),
       })),
+      swings: swingsOf(leadEdge, baseline.edge, categories),
       ...strengthsAndWeaknesses(player, categories),
     };
     return base;
@@ -188,6 +262,7 @@ export function recommend(opts: {
     builds: fits,
     weights: fits.map((f) => ({ buildId: f.build.id, weight: weights.get(f.build.id) ?? 0 })),
     openSlots,
-    candidates: ordered.map((c) => ({ ...c, reasons: describe(c, leading[0], ourNextPick, { tight, mustFill }) })),
+    field: fieldOf(baseline, lead.build.id, room),
+    candidates: ordered.map((c) => ({ ...c, reasons: describe(c, lead, ourNextPick, { tight, mustFill }) })),
   };
 }

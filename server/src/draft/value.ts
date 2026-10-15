@@ -16,6 +16,7 @@ import {
   type Category,
   type StatLine,
 } from "./categories.js";
+import { SEASON_GAMES } from "../projections/blend.js";
 
 export type CountingPool = { mean: number; std: number };
 export type PercentPool = { meanAttempts: number; poolRate: number; impactStd: number };
@@ -92,14 +93,21 @@ export function valueUnder(scores: CategoryScores, punt: ReadonlySet<Category>, 
   return total;
 }
 
+/** Share of the schedule a player is expected to play. */
+export function availabilityFactor(gp: number): number {
+  return Math.max(0, Math.min(1, gp / SEASON_GAMES));
+}
+
 /**
- * Season availability discount. Per-game value is what wins a week, but a
- * player who misses a third of the season costs you weeks. Zero games means
- * zero draft value; the caller decides whether an IL stash is worth it.
+ * Expected score per scheduled game: his per-game scores when he plays, the
+ * empty box line's scores (`absent`) when he does not. Missed games are not
+ * average games; they are far below the pool in every counting stat, so a
+ * fragile star is worth much less than his per-game line.
  */
-export function availabilityFactor(gp: number, fullSeason = 70): number {
-  if (gp <= 0) return 0;
-  return 0.6 + 0.4 * Math.min(1, gp / fullSeason);
+export function seasonScores(scores: CategoryScores, availability: number, absent: CategoryScores): CategoryScores {
+  const out = { ...scores };
+  for (const cat of CATEGORIES) out[cat] = availability * scores[cat] + (1 - availability) * absent[cat];
+  return out;
 }
 
 export function sumScores(rows: CategoryScores[]): CategoryScores {

@@ -1,8 +1,9 @@
-/** Post-draft grading: how each team's roster stacks up per category, and how often we followed the board. */
+/** Post-draft grading: how each team's roster stacks up per category, our odds against it, and how often we followed the board. */
 import type { BoardPlayer } from "./board.js";
 import type { Category } from "./categories.js";
 import type { StoredRecommendation } from "./commentary.js";
-import { sumScores, type CategoryScores } from "./value.js";
+import { matchup, teamTotals } from "./matchup.js";
+import type { CategoryScores } from "./value.js";
 
 export type TeamProfile = {
   teamKey: string;
@@ -12,6 +13,8 @@ export type TeamProfile = {
   total: number;
   /** Categories where this team ranks in the top third of the league. */
   strong: Category[];
+  /** Our chance of beating this team in a week; null for our own row. */
+  winProb: number | null;
 };
 
 export type DraftReview = {
@@ -27,6 +30,7 @@ export function reviewDraft(opts: {
   ourTeamKey: string;
   teamNames: Map<string, string>;
   categories: Category[];
+  rosterSize: number;
   recommendations: Map<number, StoredRecommendation["candidates"]>;
 }): DraftReview {
   const byTeam = new Map<string, BoardPlayer[]>();
@@ -38,15 +42,18 @@ export function reviewDraft(opts: {
     byTeam.set(p.teamKey, list);
   }
 
+  const ourScores = teamTotals(byTeam.get(opts.ourTeamKey) ?? []);
   const teams: TeamProfile[] = [...byTeam.entries()].map(([teamKey, roster]) => {
-    const scores = sumScores(roster.map((r) => r.scores));
+    const scores = teamTotals(roster);
+    const isOurs = teamKey === opts.ourTeamKey;
     return {
       teamKey,
       name: opts.teamNames.get(teamKey) ?? teamKey,
-      isOurs: teamKey === opts.ourTeamKey,
+      isOurs,
       scores,
       total: opts.categories.reduce((sum, c) => sum + scores[c], 0),
       strong: [],
+      winProb: isOurs ? null : matchup(ourScores, scores, opts.categories, opts.rosterSize).winProb,
     };
   });
 

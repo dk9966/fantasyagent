@@ -7,9 +7,10 @@ import { loadAdjustments } from "../intel/adjustments.js";
 import { intelFor, type IntelBullet } from "../intel/ingest.js";
 import { INJURY_SLOTS } from "../lineup/solver.js";
 import { blendProjection } from "../projections/blend.js";
-import { loadProjections, refreshProjections } from "../projections/refresh.js";
+import { loadProjections, refreshEspnProjections, refreshProjections } from "../projections/refresh.js";
 import type { YahooClient } from "../yahoo/client.js";
 import type { LeagueSettings } from "../yahoo/types.js";
+import { localSlotNames } from "./local.js";
 import { buildBoard, byMarket, type Board } from "./board.js";
 import { COMMENTARY_LEAD_PICKS, ensureRecommendation, storedRecommendations, type StoredRecommendation } from "./commentary.js";
 import { nextPickForSlot, orderFromPicks, picksForSlot, roundOf, slotFromPicks, slotOfPick } from "./order.js";
@@ -36,17 +37,18 @@ export function rosterSizeOf(settings: LeagueSettings): number {
 }
 
 /** Load the team's draft session, creating it from league settings on first use. */
-export async function ensureDraft(team: Team, yahoo: YahooClient, settings: LeagueSettings): Promise<Draft> {
+export async function ensureDraft(team: Team, yahoo: YahooClient | null, settings: LeagueSettings): Promise<Draft> {
   const existing = await db.select().from(drafts).where(eq(drafts.teamId, team.id)).then((rows) => rows[0]);
   if (existing) return existing;
-  const meta = await yahoo.teamMeta(team.teamKey);
+  const meta = yahoo ? await yahoo.teamMeta(team.teamKey) : null;
   const [created] = await db
     .insert(drafts)
     .values({
       teamId: team.id,
       leagueKey: team.leagueKey,
-      status: statusFromYahoo(settings.draftStatus),
-      draftPosition: meta.draftPosition,
+      status: yahoo ? statusFromYahoo(settings.draftStatus) : "live",
+      mode: yahoo ? "yahoo" : "manual",
+      draftPosition: meta?.draftPosition ?? null,
       numTeams: settings.numTeams ?? 12,
       rosterSize: rosterSizeOf(settings),
       pickSeconds: settings.draftPickSeconds,
@@ -91,6 +93,7 @@ export async function syncFromYahoo(draft: Draft, yahoo: YahooClient): Promise<D
 
 export async function markPick(draft: Draft, team: Team, opts: { playerKey: string; teamKey?: string; source: "manual" | "practice" }): Promise<void> {
   const picks = await loadPicks(draft.id);
+  if (picks.some((p) => p.playerKey === opts.playerKey)) throw new Error("That player is already off the board");
   const pick = (picks.at(-1)?.pick ?? 0) + 1;
   const slot = slotOfPick(pick, draft.numTeams);
   const order = orderFromPicks(picks, draft.numTeams);
@@ -111,10 +114,11 @@ export async function clearPicks(draft: Draft): Promise<void> {
   await db.delete(draftPicks).where(eq(draftPicks.draftId, draft.id));
 }
 
-async function projectedBoard(team: Team, yahoo: YahooClient, settings: LeagueSettings, draft: Draft): Promise<Board> {
+async function projectedBoard(team: Team, yahoo: YahooClient | null, settings: LeagueSettings, draft: Draft): Promise<Board> {
   let rows = await loadProjections(team.season);
   if (!rows.length) {
-    await refreshProjections(yahoo, team.leagueKey, team.season);
+    if (yahoo) await refreshProjections(yahoo, team.leagueKey, team.season);
+    else await refreshEspnProjections(team.season);
     rows = await loadProjections(team.season);
   }
   const adjustments = await loadAdjustments();
@@ -154,7 +158,20 @@ export type DraftState = {
   ourSlot: number | null;
   ourPicks: number[];
   ourNextPick: number | null;
-  picks: Array<Pick & { name: string; team: string; positions: string[]; isOurs: boolean }>;
+  picks: Array<Pick & { name: string; team: string; positions: string[]; isOurs: boolean; slot: number }>;
+  /** Players still on the board, in market order, for the live search box. */
+  available: Array<{
+    playerKey: string;
+    name: string;
+    team: string;
+    positions: string[];
+    adp: number | null;
+    injuryStatus: string | null;
+  }>;
+  /** Slot that owns `currentPick`, or null when the draft is over. */
+  clockSlot: number | null;
+  /** Team names by draft slot, for slots that have picked. */
+  slotNames: Record<number, string>;
   roster: Board["players"];
   recommendation: Recommendation;
   categories: Board["categories"];
@@ -168,12 +185,12 @@ export type DraftState = {
 
 export async function draftState(
   team: Team,
-  yahoo: YahooClient,
+  yahoo: YahooClient | null,
   settings: LeagueSettings,
   opts: { limit?: number } = {},
 ): Promise<DraftState> {
   let draft = await ensureDraft(team, yahoo, settings);
-  if (draft.mode === "yahoo" && draft.status !== "done") {
+  if (yahoo && draft.mode === "yahoo" && draft.status !== "done") {
     const stale = !draft.lastSyncAt || Date.now() - draft.lastSyncAt.getTime() > 8_000;
     if (stale) {
       try {
@@ -192,15 +209,20 @@ export async function draftState(
 
   const ourSlot = draft.draftPosition ?? slotFromPicks(picks, team.teamKey, draft.numTeams);
   const ourPicks = ourSlot ? picksForSlot(ourSlot, draft.numTeams, draft.rosterSize) : [];
-  const ourKeys = new Set(picks.filter((p) => p.teamKey === team.teamKey).map((p) => p.playerKey));
+  const pickIsOurs = (p: Pick) =>
+    p.teamKey === team.teamKey ||
+    (draft.mode === "manual" && ourSlot != null && slotOfPick(p.pick, draft.numTeams) === ourSlot);
+  const ourKeys = new Set(picks.filter(pickIsOurs).map((p) => p.playerKey));
   const taken = new Set(picks.map((p) => p.playerKey));
   const remainingPicks = ourPicks.filter((p) => p >= currentPick);
 
   const recommendation = recommend({
     board,
-    taken,
+    picks,
     ourPlayerKeys: ourKeys,
     rosterPositions: settings.rosterPositions,
+    numTeams: draft.numTeams,
+    rosterSize: draft.rosterSize,
     currentPick,
     round,
     remainingPicks: remainingPicks.length ? remainingPicks : [currentPick],
@@ -234,15 +256,24 @@ export async function draftState(
       })
     : null;
 
+  const teamNames = yahoo
+    ? await leagueTeamNames(yahoo, team.leagueKey)
+    : localSlotNames(team.teamKey, draft.leagueKey, draft.numTeams);
+  const slotNames: Record<number, string> = {};
+  for (const p of picks) {
+    const slot = slotOfPick(p.pick, draft.numTeams);
+    slotNames[slot] ??= teamNames.get(p.teamKey) ?? `Slot ${slot}`;
+  }
+
   let review: DraftReview | null = null;
   if (onTheClock === "done" || draft.status === "done") {
-    const teamNames = await leagueTeamNames(yahoo, team.leagueKey);
     review = reviewDraft({
       picks,
       players: byKey,
       ourTeamKey: team.teamKey,
       teamNames,
       categories: board.categories,
+      rosterSize: draft.rosterSize,
       recommendations: await storedRecommendations(draft.id),
     });
     if (draft.status !== "done") draft = await updateDraft(draft.id, { status: "done" });
@@ -267,9 +298,22 @@ export async function draftState(
         name: player?.name ?? p.playerKey,
         team: player?.team ?? "",
         positions: player?.positions ?? [],
-        isOurs: p.teamKey === team.teamKey,
+        isOurs: pickIsOurs(p),
+        slot: slotOfPick(p.pick, draft.numTeams),
       };
     }),
+    available: board.players
+      .filter((p) => !taken.has(p.playerKey))
+      .map((p) => ({
+        playerKey: p.playerKey,
+        name: p.name,
+        team: p.team,
+        positions: p.positions,
+        adp: p.adp,
+        injuryStatus: p.injuryStatus,
+      })),
+    clockSlot: currentPick > totalPicks ? null : slotOfPick(currentPick, draft.numTeams),
+    slotNames,
     roster,
     recommendation,
     categories: board.categories,

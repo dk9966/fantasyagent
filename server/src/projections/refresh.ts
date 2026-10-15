@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { invalidate } from "../cache.js";
 import { db } from "../db/index.js";
 import { playerProjections } from "../db/schema.js";
 import { PlayerIndex } from "../intel/match.js";
@@ -7,7 +8,7 @@ import { normalizeAbbr } from "../nba/schedule.js";
 import type { YahooClient } from "../yahoo/client.js";
 import type { DraftPoolPlayer } from "../yahoo/types.js";
 import type { ProjectionRow } from "./blend.js";
-import { espnProjections, type EspnProjection } from "./espn.js";
+import { espnProjections, projectionRowsFromEspn, requireEspnProjections, type EspnProjection } from "./espn.js";
 
 /** How deep into Yahoo's preseason ranks to pull. 25 per page is the API max. */
 const POOL_SIZE = 300;
@@ -49,10 +50,7 @@ export function joinPool(pool: DraftPoolPlayer[], espn: EspnProjection[]): Proje
   return rows;
 }
 
-/** Pull the league's draft pool and ESPN projections, join, and upsert. */
-export async function refreshProjections(yahoo: YahooClient, leagueKey: string, season: string): Promise<number> {
-  const [pool, espn] = await Promise.all([yahooPool(yahoo, leagueKey), espnProjections()]);
-  const rows = joinPool(pool, espn);
+async function saveRows(season: string, rows: ProjectionRow[]): Promise<number> {
   const now = new Date();
   for (const row of rows) {
     await db
@@ -64,6 +62,29 @@ export async function refreshProjections(yahoo: YahooClient, leagueKey: string, 
       });
   }
   return rows.length;
+}
+
+/** Pull the league's draft pool and ESPN projections, join, and upsert. */
+export async function refreshProjections(yahoo: YahooClient, leagueKey: string, season: string): Promise<number> {
+  const [pool, espn] = await Promise.all([yahooPool(yahoo, leagueKey), espnProjections()]);
+  return saveRows(season, joinPool(pool, espn));
+}
+
+/** Board for a draft that is not connected to Yahoo. Player keys are `espn.{id}`. */
+export async function refreshEspnProjections(season: string): Promise<number> {
+  let players: EspnProjection[] = [];
+  try {
+    players = await requireEspnProjections();
+  } catch (error) {
+    log.warn("espn pool unavailable", { error: String(error) });
+  }
+  if (!players.length) {
+    await invalidate("espn_kona", "400");
+    players = await requireEspnProjections();
+  }
+  const rows = projectionRowsFromEspn(players);
+  if (!rows.length) throw new Error("ESPN did not return a player pool. Try again in a moment.");
+  return saveRows(season, rows);
 }
 
 export async function loadProjections(season: string): Promise<ProjectionRow[]> {

@@ -7,7 +7,7 @@ import { resolveModel } from "../llm/model.js";
 import { log } from "../log.js";
 import type { BoardPlayer } from "./board.js";
 import type { Category } from "./categories.js";
-import { buildInput, candidateInput, commentOnPick, rosterInput, type Commentary } from "./judge.js";
+import { buildInput, candidateInput, commentOnPick, fieldInput, rosterInput, type Commentary } from "./judge.js";
 import type { Recommendation } from "./recommend.js";
 
 /** Start writing commentary when our pick is this close. */
@@ -71,6 +71,7 @@ export async function ensureRecommendation(opts: {
       ourNextPick: opts.recommendation.ourNextPick,
       openSlots: opts.recommendation.openSlots,
       builds,
+      field: fieldInput(opts.recommendation.field),
       roster: rosterInput(opts.roster, opts.categories),
       candidates: top.map((c) => candidateInput(c, opts.intel[c.player.playerKey] ?? [])),
     };

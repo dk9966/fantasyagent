@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { encrypt } from "../crypto.js";
 import { db } from "../db/index.js";
 import { users, yahooTokens } from "../db/schema.js";
+import { LOCAL_GUID } from "../draft/local.js";
 import { env } from "../env.js";
 import { log } from "../log.js";
 import {
@@ -15,6 +16,18 @@ import {
 import { exchangeCode, yahooAuthUrl } from "../yahoo/client.js";
 
 export const authRoutes = new Hono<AppEnv>();
+
+/** A session for the live draft when Yahoo keys are not available. */
+authRoutes.post("/local", async (c) => {
+  const existing = await db.select().from(users).where(eq(users.yahooGuid, LOCAL_GUID)).then((rows) => rows[0]);
+  let userId = existing?.id;
+  if (!userId) {
+    const created = await db.insert(users).values({ yahooGuid: LOCAL_GUID, name: "Local draft" }).returning({ id: users.id });
+    userId = created[0]!.id;
+  }
+  await createSession(c, userId);
+  return c.json({ ok: true });
+});
 
 authRoutes.get("/yahoo", async (c) => {
   if (!env.yahooClientId || !env.yahooClientSecret) {

@@ -5,7 +5,7 @@ import { EMPTY_LINE, type StatLine } from "../src/draft/categories.ts";
 import { openStartingSlots, recommend, survivalAt, TIE_MARGIN } from "../src/draft/recommend.ts";
 import type { Projected } from "../src/projections/blend.ts";
 
-function projected(key: string, adp: number, positions: string[], stats: Partial<StatLine>, gp = 70): Projected {
+function projected(key: string, adp: number | null, positions: string[], stats: Partial<StatLine>, gp = 70): Projected {
   return {
     playerKey: key,
     name: key,
@@ -37,6 +37,40 @@ const rosterPositions = [
   { position: "BN", count: 3 },
 ];
 
+describe("buildBoard market ceiling", () => {
+  const cats = ["PTS", "REB", "AST"];
+  const line = (n: number) => ({ PTS: 4 * n, REB: 2 * n, AST: n });
+  const board = (sleeperAdp: number | null) =>
+    buildBoard({
+      projected: [
+        ...[5, 4, 3, 2, 1].map((n, i) => projected(`p${n}`, i + 1, ["PG"], line(n))),
+        projected("sleeper", sleeperAdp, ["PG"], line(6)),
+      ],
+      categoryNames: cats,
+      numTeams: 1,
+      rosterSize: 6,
+    });
+  const value = (p: { season: Record<string, number> }) => cats.reduce((t, c) => t + p.season[c]!, 0);
+
+  it("lowers expected games until a player is worth no more than his market slot", () => {
+    const players = board(6).players;
+    const sleeper = players.find((p) => p.playerKey === "sleeper")!;
+    const last = players.find((p) => p.playerKey === "p1")!;
+    assert.ok(sleeper.availability < 70 / 82);
+    assert.ok(Math.abs(value(sleeper) - value(last)) < 1e-9);
+    assert.equal(last.availability, 70 / 82);
+  });
+
+  it("leaves players the market prices at or above our value alone", () => {
+    for (const p of board(6).players.filter((p) => p.playerKey !== "sleeper")) assert.equal(p.availability, 70 / 82);
+  });
+
+  it("leaves players without a market price alone", () => {
+    const sleeper = board(null).players.find((p) => p.playerKey === "sleeper")!;
+    assert.equal(sleeper.availability, 70 / 82);
+  });
+});
+
 describe("survivalAt", () => {
   it("is near certain for players drafted well after the pick and low for stars", () => {
     assert.ok(survivalAt(60, 20, 2) > 0.95);
@@ -67,50 +101,52 @@ describe("recommend", () => {
   ];
   const board = buildBoard({ projected: players, categoryNames: [], numTeams: 2, rosterSize: 3 });
 
-  it("skips taken players and ranks by blended value", () => {
-    const rec = recommend({
+  // Two teams, three rounds: slot 1 picks 1, 4, 5 and slot 2 picks 2, 3, 6.
+  function run(overrides: Partial<Parameters<typeof recommend>[0]> = {}) {
+    return recommend({
       board,
-      taken: new Set(["star"]),
+      picks: [],
       ourPlayerKeys: new Set(),
       rosterPositions,
-      currentPick: 2,
-      round: 1,
-      remainingPicks: [2, 3],
-      committedBuild: null,
-    });
-    assert.ok(rec.candidates.every((c) => c.player.playerKey !== "star"));
-    assert.equal(rec.candidates[0]?.player.playerKey, "guard");
-    assert.equal(rec.ourNextPick, 3);
-    assert.ok(rec.builds[0]!.fit >= rec.builds[1]!.fit);
-  });
-
-  it("gives an out-for-season player no value", () => {
-    const rec = recommend({
-      board,
-      taken: new Set(),
-      ourPlayerKeys: new Set(),
-      rosterPositions,
+      numTeams: 2,
+      rosterSize: 3,
       currentPick: 1,
       round: 1,
-      remainingPicks: [1],
+      remainingPicks: [1, 4, 5],
       committedBuild: null,
+      ...overrides,
     });
-    const hurt = rec.candidates.find((c) => c.player.playerKey === "hurt");
-    assert.equal(hurt?.blended, 0);
-    assert.ok(hurt?.reasons.some((r) => /IL stash/.test(r)));
+  }
+
+  it("skips taken players and ranks by projected win rate", () => {
+    const rec = run({ picks: [{ pick: 1, playerKey: "star" }], currentPick: 2, remainingPicks: [2, 3, 6] });
+    assert.ok(rec.candidates.every((c) => c.player.playerKey !== "star"));
+    assert.equal(rec.ourNextPick, 3);
+    assert.ok(rec.builds[0]!.fit >= rec.builds[1]!.fit);
+    const best = Math.max(...rec.candidates.map((c) => c.score));
+    assert.ok(best - rec.candidates[0]!.score <= TIE_MARGIN);
+    assert.ok(rec.candidates.every((c) => c.winRate >= 0 && c.winRate <= 1));
+  });
+
+  it("projects every rival and the categories we lead them in", () => {
+    const rec = run({ picks: [{ pick: 1, playerKey: "star" }, { pick: 2, playerKey: "guard" }], currentPick: 3, remainingPicks: [4, 5] });
+    assert.deepEqual(rec.field.rivals.map((r) => r.slot), [2]);
+    const rival = rec.field.rivals[0]!;
+    assert.equal(rival.players, 1);
+    assert.ok(rival.winProb > 0 && rival.winProb < 1);
+    assert.ok(rival.ahead.every((c) => !rival.behind.includes(c)));
+    assert.equal(rec.field.buildId, rec.builds.find((b) => b.build.id === rec.field.buildId)?.build.id);
+  });
+
+  it("ranks an out-for-season player below the healthy board", () => {
+    const rec = run({ limit: Number.POSITIVE_INFINITY });
+    const hurt = rec.candidates.find((c) => c.player.playerKey === "hurt")!;
+    assert.ok(hurt.winRate < rec.candidates[0]!.winRate);
+    assert.ok(hurt.reasons.some((r) => /IL stash/.test(r)));
   });
 
   it("breaks near-ties toward the player less likely to survive", () => {
-    const rec = recommend({
-      board,
-      taken: new Set(),
-      ourPlayerKeys: new Set(),
-      rosterPositions,
-      currentPick: 1,
-      round: 1,
-      remainingPicks: [1, 4],
-      committedBuild: null,
-    });
+    const rec = run();
     const [first, second] = rec.candidates;
     if (first && second && first.score - second.score <= TIE_MARGIN) {
       assert.ok(first.survivalNext <= second.survivalNext);
@@ -118,56 +154,40 @@ describe("recommend", () => {
     assert.ok(rec.candidates[0]!.reasons.some((r) => /pick 4/.test(r)));
   });
 
-  it("penalises players who fill no open slot when picks are running out", () => {
-    const rec = recommend({
-      board,
-      taken: new Set(["star", "guard", "brick", "late"]),
-      ourPlayerKeys: new Set(["star", "guard", "brick"]),
+  it("drops players who fill no open slot when every pick is needed", () => {
+    const rec = run({
+      picks: [
+        { pick: 1, playerKey: "star" },
+        { pick: 2, playerKey: "late" },
+        { pick: 3, playerKey: "hurt" },
+        { pick: 4, playerKey: "guard" },
+      ],
+      ourPlayerKeys: new Set(["star", "guard"]),
       rosterPositions: [
         { position: "PG", count: 1 },
-        { position: "PF", count: 1 },
         { position: "C", count: 1 },
         { position: "SF", count: 1 },
       ],
-      currentPick: 7,
-      round: 4,
-      remainingPicks: [7],
-      committedBuild: null,
+      currentPick: 5,
+      round: 3,
+      remainingPicks: [5],
     });
-    const mid = rec.candidates.find((c) => c.player.playerKey === "mid");
-    const hurt = rec.candidates.find((c) => c.player.playerKey === "hurt");
-    assert.ok(mid?.fillsOpenSlot);
-    assert.equal(hurt?.fillsOpenSlot, false);
-    assert.ok(hurt!.score < hurt!.blended);
+    const mid = rec.candidates.find((c) => c.player.playerKey === "mid")!;
+    const brick = rec.candidates.find((c) => c.player.playerKey === "brick")!;
     assert.deepEqual(rec.openSlots, ["SF"]);
+    assert.ok(mid.fillsOpenSlot && !brick.fillsOpenSlot);
+    assert.ok(brick.score < brick.winRate);
+    assert.equal(rec.candidates[0]?.player.playerKey, "mid");
   });
 
   it("commits weights to a chosen build", () => {
-    const rec = recommend({
-      board,
-      taken: new Set(),
-      ourPlayerKeys: new Set(),
-      rosterPositions,
-      currentPick: 1,
-      round: 1,
-      remainingPicks: [1],
-      committedBuild: "punt:FT%",
-    });
-    const w = rec.weights.find((x) => x.buildId === "punt:FT%");
-    assert.equal(w?.weight, 1);
-    const balanced = recommend({
-      board,
-      taken: new Set(),
-      ourPlayerKeys: new Set(),
-      rosterPositions,
-      currentPick: 1,
-      round: 1,
-      remainingPicks: [1],
-      committedBuild: "balanced",
-    });
-    const blendedOf = (r: typeof rec, key: string) => r.candidates.find((c) => c.player.playerKey === key)!.blended;
-    assert.ok(blendedOf(rec, "brick") > blendedOf(balanced, "brick"), "the poor FT shooter gains once FT% is punted");
-    assert.ok(blendedOf(rec, "guard") < blendedOf(balanced, "guard"), "the good FT shooter loses his edge");
+    const rec = run({ committedBuild: "punt:FT%" });
+    assert.equal(rec.weights.find((x) => x.buildId === "punt:FT%")?.weight, 1);
+    assert.equal(rec.field.buildId, "punt:FT%");
+    const balanced = run({ committedBuild: "balanced" });
+    const valueOf = (r: typeof rec, key: string) => r.candidates.find((c) => c.player.playerKey === key)!.valueByBuild[0]!.value;
+    assert.ok(valueOf(rec, "brick") > valueOf(balanced, "brick"), "the poor FT shooter gains once FT% is punted");
+    assert.ok(valueOf(rec, "guard") < valueOf(balanced, "guard"), "the good FT shooter loses his edge");
     const brick = rec.candidates.find((c) => c.player.playerKey === "brick")!;
     assert.ok(brick.reasons.some((r) => /FT% weakness is free/.test(r)));
   });

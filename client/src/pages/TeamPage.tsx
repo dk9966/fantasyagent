@@ -58,6 +58,22 @@ export function TeamPage() {
 
   if (!team) return <p className="status">{error || "Loading team…"}</p>;
 
+  if (team.leagueKey === "local") {
+    return (
+      <section>
+        <div className="pagehead">
+          <div>
+            <h1 className="pagehead__title">{team.name}</h1>
+            <p className="pagehead__sub">Local draft. This team is not connected to Yahoo.</p>
+          </div>
+          <Link className="button button--primary" to={`/teams/${team.id}/draft`}>
+            Open draft
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section>
       <div className="pagehead">

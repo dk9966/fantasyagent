@@ -18,19 +18,46 @@ Yahoo is the only platform in this version.
 
 Open a team and hit **Draft**. Before the draft the page is a prep tool; during it, a live board.
 
-**Projections.** ESPN's 2026-27 projections and last season's actuals are pulled for the top 400 players and joined to Yahoo's player pool (preseason rank, ADP, eligible positions) by name and team. They blend 60/40 toward the projection (`server/src/projections/blend.ts`). News can move a player's games and minutes within fixed bounds; nothing else touches the numbers.
+**Projections.** ESPN's 2026-27 projections and last season's actuals are pulled for the top 400 players and joined to Yahoo's player pool (preseason rank, ADP, eligible positions) by name and team. They blend 60/40 toward the projection, games played included, because projected games run optimistic for players who were hurt last season (`server/src/projections/blend.ts`). News can move a player's games and minutes within fixed bounds; nothing else touches the numbers.
 
-**Value.** Every player gets a per-category score against the draftable pool: z-scores for counting stats, volume-weighted impact for FG% and FT%, turnovers flipped, then each scaled by that category's head-to-head variance fraction so noisy categories like steals count for less (`server/src/draft/value.ts`, after the G-score paper, arXiv 2307.02188).
+**Value.** Every player gets a per-category score against the draftable pool: z-scores for counting stats, volume-weighted impact for FG% and FT%, turnovers flipped, then each scaled by that category's head-to-head variance fraction so noisy categories like steals count for less (`server/src/draft/value.ts`, after the G-score paper, arXiv 2307.02188). A game he misses counts as an empty box line, not an average one, so expected games carry their full weight.
 
-**Punting.** About fifteen builds are evaluated at every pick: balanced, each single-category punt, and the pairings that reinforce each other (`server/src/draft/punt.ts`). A build's fit is what your roster already has in the surviving categories plus a greedy simulation of your remaining picks against players likely to reach them, minus a penalty per punted category. Weights over builds come from a softmax whose temperature falls by round: rounds 1-3 hedge, 4-7 lean, 8 onward commit. You can also commit a build by hand. A player's score is his build-weighted value.
+**Injuries.** The market knows health news the projections don't. In the backtest, players we rank 30 or more spots above their ADP fell 14 games short of projection, against 4-7 for everyone else, and a longer games history did not explain the gap. So a player is never valued above the value at his market slot, and the difference comes off his expected games while his per-game profile stays intact (`server/src/draft/board.ts`). The brain can still take a player before his ADP for build fit, but never because it trusts his health more than the room does.
 
-**The pick.** Candidates are ranked by score; near-ties go to the player less likely to survive to your next pick (a logistic on ADP). Roster legality is enforced: when the picks you have left are needed for open starting slots, players who fill none sink (`server/src/draft/recommend.ts`).
+**The room.** Most rooms draft close to the host site's ADP, so the rest of the draft can be forecast (`server/src/draft/field.ts`). Each rival's roster so far is compared with the league's: a category one standard deviation below the mean, once a team has three players, reads as a punt (at most two). A team with a read punt takes the best fit among the top three players left on ADP; the rest take the next player on ADP. Playing the draft out this way turns any plan of ours into projected final rosters for all twelve teams.
+
+**Matchups.** A week is won by taking more than half the categories, so 5 of 9. Each category's win chance against a rival is a normal on the gap between the two rosters' summed scores, with only week-to-week noise left once both rosters are known; the categories combine into a chance of winning the week (`server/src/draft/matchup.ts`). The number the brain maximizes is the mean of that chance across every rival: punting a category only helps if the categories you keep beat the teams you actually face.
+
+**Punting.** Eighteen builds are evaluated at every pick: balanced, each single-category punt, and the pairings that reinforce each other (`server/src/draft/punt.ts`). A build's fit is the weekly win rate after the draft is played out with us drafting to that build. Weights over builds come from a softmax on fit whose temperature falls by round: rounds 1-3 hedge, 4-7 lean, 8 onward commit. You can also commit a build by hand.
+
+**The pick.** Every available player is scored by our win rate if we take him now and draft the leading builds from there, weighted by build. Near-ties go to the player less likely to survive to your next pick (a logistic on ADP). Each pick lists the categories it swings against the field, and the side panel lists every rival with its read punt, your chance against it, and the categories you lead and trail. Roster legality is enforced: when the picks you have left are needed for open starting slots, players who fill none sink (`server/src/draft/recommend.ts`). The reasoning behind this design is in `docs/efb-report.md`.
 
 **Live sync.** While the draft is live the page pulls `draftresults` from Yahoo every few seconds. Yahoo can lag, so any pick can be marked by hand. Practice mode fills the other teams' picks near ADP so you can rehearse from your slot.
 
 **Intel.** A job pulls RotoWire's NBA feed, ESPN player notes for the top 200, Google News searches (site feeds plus one search per top-60 player a day), r/fantasybball, and a curated list of Bluesky beat writers (`server/src/intel/sources.json`). X is optional and pay-per-read, capped daily. If `LLM_MODEL_SMALL` is set, a model turns items into per-player facts with a kind, direction, and a bounded effect (games out, minutes shift, out for season). Without a model, items are matched to players by name and shown as headlines only.
 
 **Commentary and plan.** With `LLM_MODEL` set, a model writes a short note on your upcoming pick when you are two picks away, citing stored facts, and can write a prep plan with targets by round for your slot. It explains; it never changes a value. Everything recommended is stored in `draft_recommendations`, and the post-draft review grades every team by category and shows where you followed or overrode the board.
+
+## Backtesting the draft brain
+
+The backtest replays the last five seasons (2021-22 through 2025-26) as if it were the night before each opener. Our seat drafts with the production brain in a 12-team, 9-cat head-to-head snake draft. The other 11 seats draft near ADP, with noise that widens by round, and fill open starting slots late. Then the league plays 20 weeks with no adds or drops. Each day every team starts its best legal lineup from players who actually played, choosing starters by preseason value only. Each week is scored on real box scores, all nine categories head to head. Every run is replayed with our seat drafting by ADP like everyone else, on the same seed and slot. The gap between the two finishes is the number to watch.
+
+```bash
+pnpm --filter server backtest:fetch                          # once: writes server/data/backtest/
+pnpm --filter server backtest --seasons 2024,2026 --runs 10 --seed 1
+```
+
+Only information available before each season goes into the draft (`server/src/backtest/types.ts` keeps preseason inputs and actual results in separate types):
+
+- **Projections:** Wayback Machine captures of FantasyPros' preseason projections (`server/src/backtest/seasons.ts`). FantasyPros publishes FG% and FT% but not attempts, so attempts are solved from projected points. ESPN's stored projections for past seasons were revised during the season, so they are never used.
+- **Prior season:** the previous season's ESPN averages, blended with the projection exactly as in production.
+- **ADP:** ESPN's ADP, or the FantasyPros capture for 2025-26, where ESPN has since reset its numbers. It is turned into a market rank because ESPN's 10-team ADP bunches up near 140.
+- **Missing players:** a player the projections leave out is treated as out for the season. The notable omissions (Tatum 2025-26, Bridges 2022-23) were already ruled out before opening night.
+- **Coverage rule:** a season runs only if at least 90% of its top 180 drafted players have an archived projection. All five seasons currently pass, at 95-99%.
+
+Current result (seed 1, 10 runs a season): the brain averages 4.2nd of 12 against 6.5th drafting by ADP, finishing better in 33 of 50 runs and worse in 11. Seeds 2-5 range from 4.3 to 4.6.
+
+Known limits: eligible positions come from ESPN's data for that season, so they may include positions players gained during it. Opponents do not punt. With no adds or drops, games lost to injury cannot be replaced, so durability matters more here than in a real league.
 
 ## How add/drop decisions are made
 
@@ -46,10 +73,9 @@ Every decision, including passes, is stored in `waiver_decisions` with the full 
 
 ## Local setup
 
-1. Create a Yahoo developer app with Fantasy Sports **Read/Write**.
-   Portal: https://sports.yahoo.com/developer/
+1. Apply for Fantasy Sports API access at https://sports.yahoo.com/developer/access/ and wait for approval. Yahoo currently grants read access only, so lineup changes, adds/drops, and trades are proposed in the app but cannot be submitted to Yahoo.
    Redirect URI: `http://localhost:3000/auth/yahoo/callback`
-   Scope: `fspt-w`
+   Scope: `fspt-r` (change to `fspt-w` in `server/src/yahoo/client.ts` only if Yahoo grants write access)
 
 2. Copy env and fill secrets:
 
@@ -112,4 +138,4 @@ Add the production callback URL to the Yahoo app. `fly.toml` keeps `min_machines
 pnpm test
 ```
 
-Lineup assignment, the breakout gate, value math, the add-budget policy, the decision merge, the LLM judge (mock model), and Yahoo JSON/XML helpers are covered without live Yahoo credentials or an LLM key. So is the draft brain: category scores and the projection blend, punt builds and weights, snake order, recommendations and roster legality, feed parsing and name matching, intel folding, and the commentary, plan, and review (mock model).
+Lineup assignment, the breakout gate, value math, the add-budget policy, the decision merge, the LLM judge (mock model), and Yahoo JSON/XML helpers are covered without live Yahoo credentials or an LLM key. So is the draft brain: category scores and the projection blend, punt builds and weights, matchup odds, the room forecast and punt reads, snake order, recommendations and roster legality, feed parsing and name matching, intel folding, and the commentary, plan, and review (mock model). The backtest's weeks, schedule, matchup scoring, standings, lineups, draft legality and determinism, and archive parsers are covered too.

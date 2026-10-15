@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   api,
+  type AvailablePlayer,
   type BoardPlayer,
   type BuildFit,
   type Category,
   type DraftCandidate,
+  type DraftField,
   type DraftPlan,
   type DraftReview,
   type DraftState,
@@ -20,6 +22,10 @@ const POLL_MS = 8_000;
 
 function buildLabel(build: BuildFit["build"]): string {
   return build.punt.length ? `Punt ${build.punt.join(" + ")}` : "Balanced";
+}
+
+function percent(x: number): string {
+  return `${Math.round(x * 100)}%`;
 }
 
 function positions(player: { positions: string[] }): string {
@@ -120,16 +126,54 @@ export function DraftPage() {
           <h1 className="pagehead__title">{team.name} draft</h1>
           <p className="pagehead__sub">
             {team.leagueName} · {draft.numTeams} teams · {draft.rosterSize} rounds ·{" "}
-            {draft.mode === "practice" ? "practice draft" : `Yahoo sync ${lastSync}`}
+            {draft.mode === "manual"
+              ? "live draft"
+              : draft.mode === "practice"
+                ? "practice draft"
+                : `Yahoo sync ${lastSync}`}
           </p>
         </div>
-        <Link className="button button--ghost" to={`/teams/${team.id}`}>
-          Team
-        </Link>
+        {draft.mode === "manual" ? null : (
+          <Link className="button button--ghost" to={`/teams/${team.id}`}>
+            Team
+          </Link>
+        )}
       </div>
       {error ? <p className="banner banner--error">{error}</p> : null}
 
       <div className="toolbar">
+        {draft.mode === "manual" && state.picks.length === 0 ? (
+          <>
+            <label className="toggle">
+              Teams
+              <select
+                className="draft__slot"
+                value={draft.numTeams}
+                onChange={(e) => void act("size", () => api.patchDraft(team.id, { numTeams: Number(e.target.value) }))}
+              >
+                {Array.from({ length: 13 }, (_, i) => i + 8).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="toggle">
+              Rounds
+              <select
+                className="draft__slot"
+                value={draft.rosterSize}
+                onChange={(e) => void act("size", () => api.patchDraft(team.id, { rosterSize: Number(e.target.value) }))}
+              >
+                {Array.from({ length: 13 }, (_, i) => i + 8).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : null}
         <label className="toggle">
           Your slot
           <select
@@ -168,6 +212,19 @@ export function DraftPage() {
         <button className="button button--ghost" type="button" disabled={Boolean(busy) || !state.picks.length} onClick={() => void act("undo", () => api.undoDraftPick(team.id))}>
           Undo last pick
         </button>
+        {draft.mode === "manual" ? (
+          <button
+            className="button button--ghost"
+            type="button"
+            disabled={Boolean(busy) || !state.picks.length}
+            onClick={() => {
+              if (!window.confirm("Clear every pick and start the board over?")) return;
+              void act("reset", () => api.resetDraft(team.id));
+            }}
+          >
+            Clear picks
+          </button>
+        ) : null}
       </div>
 
       <div className={`draft__clock draft__clock--${state.onTheClock}`}>
@@ -182,9 +239,9 @@ export function DraftPage() {
               {state.onTheClock === "us"
                 ? "You are on the clock"
                 : state.ourSlot == null
-                  ? "Set your slot to see when you pick"
+                  ? `Slot ${state.clockSlot} is on the clock. Set your slot so you know when you pick.`
                   : picksAway != null
-                    ? `Your next pick is ${state.ourNextPick} (${picksAway} away)`
+                    ? `Slot ${state.clockSlot} is on the clock. Your next pick is ${state.ourNextPick} (${picksAway} away)`
                     : "No picks left"}
             </span>
           </>
@@ -195,6 +252,16 @@ export function DraftPage() {
         <div className="draft__main">
           {state.review ? <ReviewSection review={state.review} categories={state.categories} /> : null}
           {state.commentary ? <CommentaryCard block={state.commentary} /> : null}
+          {state.onTheClock !== "done" ? (
+            <TakenSearch
+              players={state.available}
+              ours={state.onTheClock === "us"}
+              clockSlot={state.clockSlot}
+              busy={Boolean(busy)}
+              currentPick={state.currentPick}
+              onPick={(playerKey) => void act("pick", () => api.draftPick(team.id, playerKey))}
+            />
+          ) : null}
           <h2 className="draft__heading">Recommended</h2>
           <ol className="picklist">
             {top.map((c, i) => (
@@ -238,7 +305,7 @@ export function DraftPage() {
               <tr>
                 <th>Player</th>
                 <th>ADP</th>
-                <th>Score</th>
+                <th>Win %</th>
                 <th>Profile</th>
                 <th>Lasts</th>
                 <th></th>
@@ -255,7 +322,7 @@ export function DraftPage() {
                     </span>
                   </td>
                   <td>{c.player.adp != null ? c.player.adp.toFixed(1) : "—"}</td>
-                  <td>{c.score.toFixed(2)}</td>
+                  <td>{percent(c.winRate)}</td>
                   <td>
                     <CategoryBars scores={c.player.scores} categories={state.categories} punt={puntOf} />
                   </td>
@@ -270,9 +337,11 @@ export function DraftPage() {
             </tbody>
           </table>
           <p className="hint">
-            {draft.mode === "yahoo"
-              ? "Picks sync from Yahoo every few seconds while the draft is live. Mark a pick by hand if Yahoo lags."
-              : "Practice mode: other teams pick near ADP. Draft a player and the room fills in until you are up again."}
+            {draft.mode === "manual"
+              ? "Type the player another team just took and press Enter. When the clock says you are up, that same box drafts him for you."
+              : draft.mode === "yahoo"
+                ? "Picks sync from Yahoo every few seconds while the draft is live. Mark a pick by hand if Yahoo lags."
+                : "Practice mode: other teams pick near ADP. Draft a player and the room fills in until you are up again."}
           </p>
         </div>
 
@@ -297,7 +366,7 @@ export function DraftPage() {
                       <span className="builds__weight">{Math.round(weight * 100)}%</span>
                     </div>
                     <div className="builds__meta">
-                      fit {fit.fit.toFixed(1)} · roster {fit.rosterStrength.toFixed(1)} · board {fit.simulatedValue.toFixed(1)}
+                      wins {percent(fit.fit)} of weeks if drafted to the end
                     </div>
                     {fit.anchors.length ? (
                       <div className="builds__anchors">Rises: {fit.anchors.map((a) => a.name).join(", ")}</div>
@@ -318,6 +387,8 @@ export function DraftPage() {
               <p className="panel__note">Open starting slots: {recommendation.openSlots.join(", ")}</p>
             ) : null}
           </section>
+
+          <FieldPanel field={recommendation.field} slotNames={state.slotNames} />
 
           <section className="panel">
             <h2 className="panel__title">Your roster ({state.roster.length})</h2>
@@ -359,7 +430,8 @@ export function DraftPage() {
                     {p.pick}. {p.name}
                   </span>
                   <span className="mini__meta">
-                    {p.team} · {positions(p)} · {p.source}
+                    {draft.mode === "manual" ? `slot ${p.slot}` : p.source}
+                    {p.team ? ` · ${p.team}` : ""}
                   </span>
                 </li>
               ))}
@@ -368,6 +440,106 @@ export function DraftPage() {
         </aside>
       </div>
     </section>
+  );
+}
+
+function TakenSearch({
+  players,
+  ours,
+  clockSlot,
+  busy,
+  currentPick,
+  onPick,
+}: {
+  players: AvailablePlayer[];
+  ours: boolean;
+  clockSlot: number | null;
+  busy: boolean;
+  currentPick: number;
+  onPick: (playerKey: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pending = useRef(false);
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const pool = q
+      ? players.filter((p) => p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q))
+      : players;
+    return pool.slice(0, 8);
+  }, [players, query]);
+
+  useEffect(() => setActive(0), [query]);
+  useEffect(() => {
+    if (!busy) pending.current = false;
+  }, [busy]);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [currentPick]);
+
+  function choose(index: number, fromKeyboard: boolean) {
+    const player = matches[index];
+    if (!player || busy || pending.current) return;
+    if (fromKeyboard && !query.trim()) return;
+    pending.current = true;
+    setQuery("");
+    onPick(player.playerKey);
+  }
+
+  return (
+    <div className="taken">
+      <label className="taken__label" htmlFor="taken-search">
+        {ours ? "Your pick. Search if you want someone else." : `Slot ${clockSlot ?? "—"} — who did they take?`}
+      </label>
+      <input
+        id="taken-search"
+        ref={inputRef}
+        className="taken__input"
+        placeholder="Type a player name, then Enter"
+        value={query}
+        disabled={busy}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((i) => Math.min(matches.length - 1, i + 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((i) => Math.max(0, i - 1));
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            choose(active, true);
+          }
+        }}
+      />
+      {matches.length ? (
+        <ul className="taken__list">
+          {matches.map((player, index) => (
+            <li key={player.playerKey}>
+              <button
+                type="button"
+                className={index === active ? "taken__match taken__match--active" : "taken__match"}
+                disabled={busy}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => choose(index, false)}
+              >
+                <span className="taken__name">{player.name}</span>
+                <span className="taken__meta">
+                  {player.team || "—"} · {positions(player)}
+                  {player.adp != null ? ` · ADP ${player.adp.toFixed(1)}` : ""}
+                  {player.injuryStatus && player.injuryStatus !== "ACTIVE" ? ` · ${player.injuryStatus}` : ""}
+                </span>
+                <span className="taken__action">{ours ? "Draft" : "Taken"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="hint">No player matches.</p>
+      )}
+    </div>
   );
 }
 
@@ -400,7 +572,9 @@ function CandidateCard({
           <span className="roster__meta">
             {player.team} · {positions(player)} · ADP {player.adp != null ? player.adp.toFixed(1) : "—"}
           </span>
-          <span className="pick__score">{candidate.score.toFixed(2)}</span>
+          <span className="pick__score" title="Chance of winning a week against the average rival">
+            {percent(candidate.winRate)}
+          </span>
         </div>
         <CategoryBars scores={player.scores} categories={categories} punt={punt} />
         <ul className="pick__reasons">
@@ -440,6 +614,35 @@ function CommentaryCard({ block }: { block: NonNullable<DraftState["commentary"]
         </ul>
       ) : null}
       <p className="note__rationale">{c.rationale}</p>
+    </section>
+  );
+}
+
+function FieldPanel({ field, slotNames }: { field: DraftField; slotNames: Record<number, string> }) {
+  const rivals = [...field.rivals].sort((a, b) => a.winProb - b.winProb);
+  const favored = rivals.filter((r) => r.winProb > 0.5).length;
+  return (
+    <section className="panel">
+      <h2 className="panel__title">Field</h2>
+      <p className="panel__note">
+        Played out to the last pick, you win {percent(field.winRate)} of weeks and are favored against {favored} of {rivals.length} teams.
+      </p>
+      <ul className="rivals">
+        {rivals.map((r) => (
+          <li key={r.slot} className={r.winProb > 0.5 ? "rivals__item" : "rivals__item rivals__item--threat"}>
+            <div className="rivals__head">
+              <span className="rivals__name">{slotNames[r.slot] ?? `Slot ${r.slot}`}</span>
+              <span className="rivals__odds">{percent(r.winProb)}</span>
+            </div>
+            <div className="rivals__meta">
+              {r.leans.length ? `Punting ${r.leans.join(" + ")}` : r.players < 3 ? "Too early to read" : "No punt yet"} · {r.expectedCats.toFixed(1)} cats
+            </div>
+            <div className="rivals__meta">
+              Ahead {r.ahead.join(", ") || "none"} · Behind {r.behind.join(", ") || "none"}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -503,6 +706,7 @@ function ReviewSection({ review, categories }: { review: DraftReview; categories
               <th key={c}>{c}</th>
             ))}
             <th>Total</th>
+            <th>You win</th>
           </tr>
         </thead>
         <tbody>
@@ -515,6 +719,7 @@ function ReviewSection({ review, categories }: { review: DraftReview; categories
                 </td>
               ))}
               <td>{t.total.toFixed(1)}</td>
+              <td>{t.winProb != null ? percent(t.winProb) : "—"}</td>
             </tr>
           ))}
         </tbody>

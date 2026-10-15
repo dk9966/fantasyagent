@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { BoardPlayer } from "../src/draft/board.ts";
+import type { Board, BoardPlayer } from "../src/draft/board.ts";
 import { CATEGORIES, type Category } from "../src/draft/categories.ts";
+import { openRoom } from "../src/draft/field.ts";
 import { nextPickForSlot, orderFromPicks, pickNumber, picksForSlot, slotFromPicks, slotOfPick } from "../src/draft/order.ts";
-import {
-  buildFit,
-  buildWeights,
-  candidateBuilds,
-  PUNT_PENALTY,
-  temperature,
-  type BuildFit,
-} from "../src/draft/punt.ts";
+import { buildFit, buildWeights, candidateBuilds, preferenceOrder, temperature, type BuildFit } from "../src/draft/punt.ts";
 import type { CategoryScores } from "../src/draft/value.ts";
 
 function scores(partial: Partial<CategoryScores>): CategoryScores {
@@ -30,6 +24,7 @@ function player(key: string, adp: number | null, s: Partial<CategoryScores>, gp 
     gp,
     scores: scores(s),
     availability: gp > 0 ? 1 : 0,
+    season: gp > 0 ? scores(s) : zero,
   };
 }
 
@@ -39,48 +34,48 @@ describe("candidateBuilds", () => {
   it("offers balanced, singles, and combos the league allows", () => {
     const builds = candidateBuilds(cats);
     assert.equal(builds[0]?.id, "balanced");
-    assert.equal(builds.length, 1 + 9 + 6);
+    assert.equal(builds.length, 1 + 9 + 8);
     const eightCat = candidateBuilds(cats.filter((c) => c !== "TO"));
     assert.ok(eightCat.every((b) => !b.punt.includes("TO")));
   });
 });
 
 describe("buildFit", () => {
-  const available = [
-    player("giannis", 3, { PTS: 2, REB: 2, "FT%": -2 }),
-    player("guard", 4, { PTS: 1.5, AST: 2, "FT%": 1 }),
-    player("late", 40, { BLK: 1 }),
-  ];
+  // Two teams, two rounds; we pick 1 and 4. The room drafts by ADP.
+  const board: Board = {
+    categories: cats,
+    pool: { categories: cats, size: 0, counting: {}, percent: {} },
+    players: [
+      player("balanced", 1, { PTS: 1, REB: 1, AST: 1 }),
+      player("brick", 2, { PTS: 2, REB: 2, BLK: 2, "FG%": 1, "FT%": -4 }),
+      player("guard", 3, { "3PM": 1, AST: 1 }),
+      player("big", 4, { REB: 2, BLK: 2, "FG%": 1, "FT%": -4 }),
+    ],
+  };
+  const room = openRoom({ board, picks: [], ourPlayerKeys: new Set(), ourSlot: 1, remainingPicks: [1, 4], numTeams: 2, rosterSize: 2, fromPick: 1 });
+  const fitOf = (punt: Category[]) => {
+    const build = { id: punt.join("+") || "balanced", punt };
+    return buildFit(build, room, preferenceOrder(board.players, build, cats), board.players);
+  };
 
-  it("charges a penalty per punted category", () => {
-    const balanced = buildFit({ build: { id: "balanced", punt: [] }, categories: cats, roster: [], available: [], remainingPicks: [] });
-    const punt = buildFit({ build: { id: "p", punt: ["FT%"] }, categories: cats, roster: [], available: [], remainingPicks: [] });
-    assert.equal(balanced.fit, 0);
-    assert.equal(punt.fit, -PUNT_PENALTY);
+  it("scores a build by our weekly win rate once the room is played out", () => {
+    const balanced = fitOf([]);
+    assert.ok(balanced.fit > 0 && balanced.fit < 1);
   });
 
-  it("counts roster strength only in surviving categories", () => {
-    const roster = [scores({ REB: 2, "FT%": -3 })];
-    const punt = buildFit({ build: { id: "p", punt: ["FT%"] }, categories: cats, roster, available: [], remainingPicks: [] });
-    assert.equal(punt.rosterStrength, 2);
-  });
-
-  it("simulates our picks with players likely to still be there", () => {
-    const fit = buildFit({ build: { id: "balanced", punt: [] }, categories: cats, roster: [], available, remainingPicks: [30] });
-    // Giannis and the guard go before pick 30; only "late" can be simulated.
-    assert.equal(fit.simulatedValue, 1);
+  it("prefers the punt that wins more matchups, with no set penalty", () => {
+    assert.ok(fitOf(["FT%"]).fit > fitOf([]).fit, "conceding FT% for two bigs beats the market's mix");
   });
 
   it("lists anchors whose value rises under the punt", () => {
-    const fit = buildFit({ build: { id: "p", punt: ["FT%"] }, categories: cats, roster: [], available, remainingPicks: [] });
-    assert.deepEqual(fit.anchors.map((a) => a.playerKey), ["giannis"]);
+    assert.deepEqual(fitOf(["FT%"]).anchors.map((a) => a.playerKey), ["brick", "big"]);
   });
 });
 
 describe("buildWeights", () => {
   const fits: BuildFit[] = [
-    { build: { id: "a", punt: [] }, fit: 5, rosterStrength: 0, simulatedValue: 0, anchors: [] },
-    { build: { id: "b", punt: ["TO"] }, fit: 3, rosterStrength: 0, simulatedValue: 0, anchors: [] },
+    { build: { id: "a", punt: [] }, fit: 0.6, anchors: [] },
+    { build: { id: "b", punt: ["TO"] }, fit: 0.55, anchors: [] },
   ];
 
   it("hedges early and commits late", () => {

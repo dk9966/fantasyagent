@@ -1,6 +1,7 @@
 import { eq, ne } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { drafts, teams } from "../db/schema.js";
+import { isLocalTeam } from "../draft/local.js";
 import { hourInNewYork } from "../dates.js";
 import { log } from "../log.js";
 import { staleProjectionSeasons, teamsNearDraft } from "./draft.js";
@@ -30,6 +31,7 @@ export async function tick(): Promise<void> {
   const now = Date.now();
 
   for (const team of allTeams) {
+    if (isLocalTeam(team)) continue;
     if (team.autoLineup && inLineupWindow(hour)) {
       const last = team.lastLineupRunAt?.getTime() ?? 0;
       if (now - last > 15 * 60 * 1000) {

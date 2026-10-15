@@ -53,6 +53,16 @@ export function clampShift(shift: number): number {
   return Math.max(-MAX_MINUTES_SHIFT, Math.min(MAX_MINUTES_SHIFT, shift));
 }
 
+/**
+ * Games projections run optimistic for players who have been hurt, so last
+ * season's count tempers them on the same 60/40 split as the stats. A thin
+ * prior season is no anchor for per-game stats, but it is the durability signal.
+ */
+function expectedGames(row: ProjectionRow, anchor: ProjectionRow["lastSeason"]): number {
+  if (row.projection && row.lastSeason) return PROJECTION_WEIGHT * row.projection.gp + LAST_SEASON_WEIGHT * row.lastSeason.gp;
+  return row.projection?.gp ?? anchor?.gp ?? DEFAULT_GP;
+}
+
 /** Blend sources, then apply intel. Pure; safe to call on every board refresh. */
 export function blendProjection(row: ProjectionRow, adjustment: Adjustment = {}): Projected {
   const anchor = row.lastSeason && row.lastSeason.gp >= MIN_ANCHOR_GAMES ? row.lastSeason : null;
@@ -69,8 +79,7 @@ export function blendProjection(row: ProjectionRow, adjustment: Adjustment = {})
 
   const base = parts.length ? weighted(parts) : { ...EMPTY_LINE };
   const perGame = applied.minutesShift ? scaleLine(base, 1 + applied.minutesShift) : base;
-  const baseGp = row.projection?.gp ?? anchor?.gp ?? DEFAULT_GP;
-  const gp = applied.outForSeason ? 0 : Math.max(0, Math.min(SEASON_GAMES, baseGp - applied.gamesOut));
+  const gp = applied.outForSeason ? 0 : Math.max(0, Math.min(SEASON_GAMES, expectedGames(row, anchor) - applied.gamesOut));
 
   return { ...row, perGame, gp, applied };
 }

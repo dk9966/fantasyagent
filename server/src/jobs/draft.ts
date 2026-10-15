@@ -1,8 +1,9 @@
 import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { drafts, playerProjections, teams } from "../db/schema.js";
+import { isLocalTeam } from "../draft/local.js";
 import { ensureDraft, syncFromYahoo } from "../draft/service.js";
-import { refreshProjections } from "../projections/refresh.js";
+import { refreshEspnProjections, refreshProjections } from "../projections/refresh.js";
 import { loadTeam } from "./context.js";
 
 export const PROJECTIONS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -11,7 +12,13 @@ const SYNC_BEFORE_MS = 3 * 60 * 60 * 1000;
 const SYNC_AFTER_MS = 60 * 60 * 1000;
 
 export async function runProjectionsRefresh(teamId: string): Promise<Record<string, unknown>> {
-  const { team, yahoo } = await loadTeam(teamId);
+  const team = await db.select().from(teams).where(eq(teams.id, teamId)).then((rows) => rows[0]);
+  if (!team) throw new Error(`Unknown team ${teamId}`);
+  if (isLocalTeam(team)) {
+    const players = await refreshEspnProjections(team.season);
+    return { players, season: team.season };
+  }
+  const { yahoo } = await loadTeam(teamId);
   const players = await refreshProjections(yahoo, team.leagueKey, team.season);
   return { players, season: team.season };
 }

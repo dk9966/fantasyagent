@@ -40,7 +40,7 @@ export function TeamsPage() {
       <div className="pagehead">
         <div>
           <h1 className="pagehead__title">Teams</h1>
-          <p className="pagehead__sub">NBA leagues connected to this Yahoo account.</p>
+          <p className="pagehead__sub">Your leagues. A local draft does not need Yahoo.</p>
         </div>
         <button className="button button--primary" type="button" disabled={busy} onClick={() => void sync()}>
           {busy ? "Syncing…" : "Sync from Yahoo"}
@@ -53,7 +53,7 @@ export function TeamsPage() {
         <ul className="teamlist">
           {teams.map((team) => (
             <li key={team.id}>
-              <Link className="teamcard" to={`/teams/${team.id}`}>
+              <Link className="teamcard" to={team.leagueKey === "local" ? `/teams/${team.id}/draft` : `/teams/${team.id}`}>
                 <span className="teamcard__name">{team.name}</span>
                 <span className="teamcard__league">{team.leagueName} · {team.season}</span>
                 <span className="teamcard__meta">Last lineup {when(team.lastLineupRunAt)}</span>

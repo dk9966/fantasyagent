@@ -46,7 +46,7 @@ export function yahooAuthUrl(state: string): string {
   url.searchParams.set("redirect_uri", env.yahooRedirectUri);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("language", "en-us");
-  url.searchParams.set("scope", "fspt-w");
+  url.searchParams.set("scope", "fspt-r");
   url.searchParams.set("state", state);
   return url.toString();
 }
