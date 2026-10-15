@@ -43,6 +43,12 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
+/** ISO birth date from ESPN's athlete record, or null. */
+export async function athleteBirthDate(espnId: string): Promise<string | null> {
+  const json = await getJson(`https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/${espnId}`);
+  return isRecord(json) && typeof json.dateOfBirth === "string" ? json.dateOfBirth : null;
+}
+
 export function normalizeName(name: string): string {
   return name
     .normalize("NFD")

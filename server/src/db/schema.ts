@@ -301,3 +301,25 @@ export const intelSources = pgTable("intel_sources", {
   cursor: text("cursor"),
   meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
 });
+
+/**
+ * One forecast per player per day. Before opening night the preseason line moves
+ * with the news; from then on it is frozen and `current` carries the in-season update.
+ */
+export const playerForecasts = pgTable(
+  "player_forecasts",
+  {
+    season: text("season").notNull(),
+    playerKey: text("player_key").notNull(),
+    /** US Eastern date the forecast was made. */
+    asOf: text("as_of").notNull(),
+    name: text("name").notNull(),
+    team: text("team").notNull(),
+    positions: jsonb("positions").$type<string[]>().notNull().default([]),
+    input: jsonb("input").$type<Record<string, unknown>>().notNull(),
+    preseason: jsonb("preseason").$type<Record<string, unknown>>().notNull(),
+    current: jsonb("current").$type<Record<string, unknown> | null>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.season, t.playerKey, t.asOf] }), index("player_forecasts_season_as_of_idx").on(t.season, t.asOf)],
+);

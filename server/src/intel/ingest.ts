@@ -5,6 +5,8 @@ import { env } from "../env.js";
 import { resolveModel } from "../llm/model.js";
 import { log } from "../log.js";
 import { adjustmentOf, extractFacts, mentionFacts, type ExtractInput } from "./extract.js";
+import { latestForecasts } from "../forecast/service.js";
+import { normalizeName } from "../nba/espn.js";
 import { PlayerIndex } from "./match.js";
 import { bluesky } from "./sources/bluesky.js";
 import { espnNews } from "./sources/espn.js";
@@ -22,7 +24,7 @@ const MAX_ITEM_AGE_DAYS = 21;
 
 type PoolRow = PoolPlayer & { key: string };
 
-async function currentPool(): Promise<PoolRow[]> {
+async function draftPool(): Promise<PoolRow[]> {
   const latest = await db
     .select({ season: sql<string>`max(${playerProjections.season})` })
     .from(playerProjections)
@@ -38,9 +40,28 @@ async function currentPool(): Promise<PoolRow[]> {
     })
     .from(playerProjections)
     .where(eq(playerProjections.season, latest));
-  return rows
-    .map((r) => ({ ...r, key: r.playerKey }))
-    .sort((a, b) => (a.adp ?? Number.POSITIVE_INFINITY) - (b.adp ?? Number.POSITIVE_INFINITY));
+  return rows.map((r) => ({ ...r, key: r.playerKey }));
+}
+
+async function forecastPool(): Promise<PoolRow[]> {
+  const latest = await latestForecasts();
+  return (latest?.players ?? []).map((p) => ({
+    playerKey: p.playerKey,
+    key: p.playerKey,
+    name: p.name,
+    team: p.team,
+    espnId: p.playerKey.replace(/^espn\./, ""),
+    adp: p.marketRank,
+  }));
+}
+
+/** Draft board players first, then forecast players the board does not have, by market. */
+async function currentPool(): Promise<PoolRow[]> {
+  const draft = await draftPool();
+  const ids = new Set(draft.map((p) => p.espnId).filter(Boolean));
+  const names = new Set(draft.map((p) => normalizeName(p.name)));
+  const extra = (await forecastPool()).filter((p) => !ids.has(p.espnId) && !names.has(normalizeName(p.name)));
+  return [...draft, ...extra].sort((a, b) => (a.adp ?? Number.POSITIVE_INFINITY) - (b.adp ?? Number.POSITIVE_INFINITY));
 }
 
 async function sourceState(id: string) {

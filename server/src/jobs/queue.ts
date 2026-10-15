@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { jobs } from "../db/schema.js";
 import { log } from "../log.js";
+import { refreshForecasts } from "../forecast/service.js";
 import { runIntelIngest } from "../intel/ingest.js";
 import { runDraftSync, runProjectionsRefresh } from "./draft.js";
 import { runLineupJob } from "./lineup.js";
@@ -18,7 +19,8 @@ export type JobKind =
   | "outcome_backfill"
   | "projections_refresh"
   | "draft_sync"
-  | "intel_ingest";
+  | "intel_ingest"
+  | "forecast_refresh";
 
 export async function enqueueJob(opts: {
   kind: JobKind;
@@ -124,6 +126,9 @@ export async function processOneJob(): Promise<boolean> {
         break;
       case "intel_ingest":
         await runIntelIngest();
+        break;
+      case "forecast_refresh":
+        await refreshForecasts();
         break;
       default:
         throw new Error(`Unknown job kind ${job.kind}`);

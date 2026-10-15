@@ -2,7 +2,8 @@ import { eq, ne } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { drafts, teams } from "../db/schema.js";
 import { isLocalTeam } from "../draft/local.js";
-import { hourInNewYork } from "../dates.js";
+import { hourInNewYork, todayInNewYork } from "../dates.js";
+import { latestForecastDate } from "../forecast/service.js";
 import { log } from "../log.js";
 import { staleProjectionSeasons, teamsNearDraft } from "./draft.js";
 import { drainJobs, enqueueJob } from "./queue.js";
@@ -58,14 +59,20 @@ export async function tick(): Promise<void> {
     }
   }
 
-  await scheduleDraftJobs(now);
+  const drafting = await scheduleDraftJobs(now);
+  const forecasting = await scheduleForecast(now, hour);
+  // Intel matters once someone has a board or a forecast; each source keeps its own cadence inside the job.
+  if ((drafting || forecasting) && now - lastIntelEnqueue >= INTEL_EVERY_MS) {
+    lastIntelEnqueue = now;
+    await enqueueJob({ kind: "intel_ingest", teamId: null });
+  }
 
   const ran = await drainJobs(8);
   if (ran) log.info("jobs drained", { ran });
 }
 
-/** Keep projections fresh for teams with an open draft, and poll Yahoo around draft time. */
-async function scheduleDraftJobs(now: number): Promise<void> {
+/** Keep projections fresh for teams with an open draft, and poll Yahoo around draft time. True when any draft is open. */
+async function scheduleDraftJobs(now: number): Promise<boolean> {
   const open = await db
     .select({ teamId: drafts.teamId, season: teams.season })
     .from(drafts)
@@ -78,15 +85,25 @@ async function scheduleDraftJobs(now: number): Promise<void> {
   for (const teamId of await teamsNearDraft(now)) {
     await enqueueJob({ kind: "draft_sync", teamId });
   }
-  // Intel only matters once someone has a board; each source keeps its own cadence inside the job.
-  if (open.length && now - lastIntelEnqueue >= INTEL_EVERY_MS) {
-    lastIntelEnqueue = now;
-    await enqueueJob({ kind: "intel_ingest", teamId: null });
+  return open.length > 0;
+}
+
+/** One forecast a day, after last night's box scores are final. True once forecasting has started. */
+async function scheduleForecast(now: number, hour: number): Promise<boolean> {
+  const latest = await latestForecastDate();
+  const due = latest !== todayInNewYork(new Date(now)) && hour >= FORECAST_HOUR;
+  if (due && now - lastForecastEnqueue >= FORECAST_RETRY_MS) {
+    lastForecastEnqueue = now;
+    await enqueueJob({ kind: "forecast_refresh", teamId: null });
   }
+  return latest != null;
 }
 
 const INTEL_EVERY_MS = 10 * 60 * 1000;
 let lastIntelEnqueue = 0;
+const FORECAST_HOUR = 6;
+const FORECAST_RETRY_MS = 60 * 60 * 1000;
+let lastForecastEnqueue = 0;
 
 export function startScheduler(): void {
   if (timer) return;

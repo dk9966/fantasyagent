@@ -9,7 +9,10 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "test": "tsx --test test/*.test.ts",
     "backtest:fetch": "tsx src/backtest/fetch.ts",
-    "backtest": "tsx src/backtest/run.ts"
+    "backtest": "tsx src/backtest/run.ts",
+    "forecast:fetch": "tsx src/forecast/history.ts",
+    "forecast:fit": "tsx src/forecast/fit.ts",
+    "forecast:backtest": "tsx src/forecast/backtest.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.56",

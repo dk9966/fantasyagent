@@ -7,7 +7,7 @@ import config from "../sources.json" with { type: "json" };
 import { fetchFeed, type FeedEntry } from "../rss.js";
 import { clip, MINUTE, type RawItem, type Source, type SourceContext } from "./types.js";
 
-const USER_AGENT = "fantasyagent/1.0 (personal fantasy basketball manager)";
+export const USER_AGENT = "fantasyagent/1.0 (personal fantasy basketball manager)";
 
 function toItem(entry: FeedEntry, fallbackDate: Date): RawItem | null {
   if (!entry.title) return null;

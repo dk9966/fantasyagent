@@ -211,6 +211,39 @@ export type DraftState = {
   boardHash: string;
 };
 
+export type StatLine = Record<"PTS" | "REB" | "AST" | "STL" | "BLK" | "TO" | "3PM" | "FGM" | "FGA" | "FTM" | "FTA" | "MIN", number>;
+
+export type ForecastReason = { feature: string; points: number; minutes: number; games: number };
+
+export type ForecastPlayer = {
+  playerKey: string;
+  name: string;
+  team: string;
+  positions: string[];
+  marketRank: number | null;
+  projectionRank: number;
+  age: number | null;
+  teamChanged: boolean;
+  rookie: boolean;
+  baseline: { perGame: StatLine; gp: number };
+  preseason: { perGame: StatLine; gp: number; risk: number; reasons: ForecastReason[] };
+  current: {
+    rest: StatLine;
+    season: StatLine;
+    gp: number;
+    remaining: number;
+    played: number;
+    teamGames: number;
+    freshRole: boolean;
+    gamesOut: number;
+    news: string[];
+  } | null;
+  tone: { headlines: number; injury: number; positive: number; negative: number };
+  headlines: string[];
+};
+
+export type Forecast = { season: string | null; asOf: string | null; fittedOn: number[]; players: ForecastPlayer[] };
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     credentials: "include",
@@ -282,6 +315,8 @@ export const api = {
   writeDraftPlan: (id: string) => request<{ plan: DraftPlan }>(`/api/teams/${id}/draft/plan`, { method: "POST" }),
   recentIntel: (limit = 30) => request<{ facts: IntelFeedItem[] }>(`/api/intel/recent?limit=${limit}`),
   runIntel: () => request<Record<string, unknown>>("/api/intel/run", { method: "POST" }),
+  forecast: () => request<Forecast>("/api/forecast"),
+  refreshForecast: () => request<{ queued: boolean }>("/api/forecast/refresh", { method: "POST" }),
   logout: () => request("/auth/logout", { method: "POST" }),
   localLogin: () => request<{ ok: true }>("/auth/local", { method: "POST" }),
   openLocalDraft: (body: { numTeams: number; rosterSize: number; draftPosition: number | null }) =>

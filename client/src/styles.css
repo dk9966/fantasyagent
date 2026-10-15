@@ -400,3 +400,24 @@ html, body, #root { margin: 0; min-height: 100%; background: var(--bg); color: v
 .mini__item { display: flex; justify-content: space-between; gap: 12px; }
 .mini__item--ours { color: var(--accent); }
 .mini__meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+.forecast__table { font-size: 14px; }
+.forecast__row { cursor: pointer; }
+.forecast__row:hover, .forecast__row--open { background: var(--bg); }
+.forecast__cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.forecast__cell--risk { color: var(--danger); }
+.forecast__delta { display: block; font-size: 11px; }
+.forecast__delta--up { color: var(--ok); }
+.forecast__delta--down { color: var(--danger); }
+.forecast__tag {
+  display: inline-block;
+  margin: 4px 6px 0 0;
+  padding: 1px 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 11px;
+}
+.forecast__detail { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 4px 0 8px; }
+.forecast__heading { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.forecast__list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.forecast__muted { color: var(--muted); }

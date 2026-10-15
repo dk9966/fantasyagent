@@ -11,6 +11,7 @@ Always-on Yahoo Fantasy basketball manager. It sets lineups by itself. Add/drop 
 - Scans waivers with a three-stage brain (see below). Normal finds go to the inbox. A breakout that clears the numeric gate, the add budget, and the model's judgment is claimed automatically when an unlocked drop exists.
 - Suggests trades against other rosters. Locked players are not offered. You approve before Yahoo sees it.
 - Runs a punt-aware draft board for 9-cat head-to-head snake drafts, synced to the Yahoo draft room (see below).
+- Forecasts each player's season averages, games played, and injury risk, and updates them game by game once the season starts (see below).
 
 Yahoo is the only platform in this version.
 
@@ -58,6 +59,20 @@ Only information available before each season goes into the draft (`server/src/b
 Current result (seed 1, 10 runs a season): the brain averages 4.2nd of 12 against 6.5th drafting by ADP, finishing better in 33 of 50 runs and worse in 11. Seeds 2-5 range from 4.3 to 4.6.
 
 Known limits: eligible positions come from ESPN's data for that season, so they may include positions players gained during it. Opponents do not punt. With no adds or drops, games lost to injury cannot be replaced, so durability matters more here than in a real league.
+
+## Forecast
+
+The Forecast page starts from the FantasyPros consensus projection and corrects it only where five past seasons show it misses in a predictable direction. The biggest signal is the draft market: a player drafted much later than his projection says ends up worse and plays fewer games, and one drafted earlier beats it. Age is the second (young players beat projections, players near 30 fall short). Preseason headlines are searched on Google News and scored by word lists; only the share of injury headlines helped in the backtest, and only for games and injury risk. Every player gets expected games and the chance he misses 20 or more.
+
+Once the season starts, the games he has played are padded with his preseason line. The padding is a fitted number of games per stat: about 10 for minutes and shot attempts, which settle fast, and 40 for steals. A player on a new team, a rookie, or one with a credible role-change report gets half the padding, so his own games count for more. Injury news from the intel pipeline takes known absences off his games. A snapshot is stored every day.
+
+```bash
+pnpm --filter server forecast:fetch [--news]   # once: per-season inputs (and headlines) into server/data/backtest/
+pnpm --filter server forecast:fit              # writes server/src/forecast/model.json
+pnpm --filter server forecast:backtest         # leave-one-season-out report against the consensus
+```
+
+Each season is scored by a model fit on the other four. Against the consensus, drafted players: points error -4.4%, rebounds -3.4%, assists -2.2%, steals and blocks even. Games error 13.1 to 12.2 (the consensus overshoots by 10.5 games; ours by 0.1). Injury risk Brier score 0.226 against 0.249 for one flat rate. In season, after 10 games, rest-of-season points error is 1.96 against 2.32 for the consensus and 2.56 for the season-to-date average. Details and the ablation are in `docs/forecast-plan.md`.
 
 ## How add/drop decisions are made
 

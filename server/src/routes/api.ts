@@ -14,12 +14,14 @@ import { ensureLocks, lockMap, setLock } from "../locks.js";
 import { rosterWithContext } from "../jobs/context.js";
 import { isLocalTeam, LOCAL_ROSTER_SIZE, openLocalDraft } from "../draft/local.js";
 import { draftRoutes } from "./draft.js";
+import { forecastRoutes } from "./forecast.js";
 import { ownedTeam } from "./owned.js";
 
 export const apiRoutes = new Hono<AppEnv>();
 
 apiRoutes.use("*", requireUser);
 apiRoutes.route("/", draftRoutes);
+apiRoutes.route("/", forecastRoutes);
 
 apiRoutes.get("/me", async (c) => {
   const userId = c.get("userId");
