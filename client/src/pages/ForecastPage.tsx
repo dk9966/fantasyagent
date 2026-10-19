@@ -46,28 +46,28 @@ function reasonEffect(reason: ForecastReason): string {
 function Delta({ value, digits, invert = false }: { value: number; digits: number; invert?: boolean }) {
   if (Math.abs(value) < 0.5 * 10 ** -digits) return null;
   const good = invert ? value < 0 : value > 0;
-  return <span className={`forecast__delta forecast__delta--${good ? "up" : "down"}`}>{signed(value, digits)}</span>;
+  return <span className={`delta delta--${good ? "up" : "down"}`}>{signed(value, digits)}</span>;
 }
 
 function Detail({ player }: { player: ForecastPlayer }) {
   const { current } = player;
   return (
-    <div className="forecast__detail">
+    <div className="detail">
       <div>
-        <h3 className="forecast__heading">Why our line differs</h3>
+        <h3 className="detail__heading">Why our line differs</h3>
         {player.preseason.reasons.length ? (
-          <ul className="forecast__list">
+          <ul className="detail__list">
             {player.preseason.reasons.map((r) => (
               <li key={r.feature}>
-                {reasonText(r)}: <span className="forecast__muted">{reasonEffect(r)}</span>
+                {reasonText(r)}: <span className="detail__muted">{reasonEffect(r)}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="forecast__muted">Nothing in his profile has moved projections in past seasons.</p>
+          <p className="detail__muted">Nothing in his profile has moved projections in past seasons.</p>
         )}
         {current ? (
-          <p className="forecast__muted">
+          <p className="detail__muted">
             Played {current.played} of {current.teamGames} team games; expecting {current.remaining.toFixed(0)} more.
             {current.freshRole ? " New role, so his own games count for more." : ""}
             {current.gamesOut ? ` Out about ${current.gamesOut} more games.` : ""}
@@ -75,15 +75,15 @@ function Detail({ player }: { player: ForecastPlayer }) {
         ) : null}
       </div>
       <div>
-        <h3 className="forecast__heading">{current ? "Recent news" : "Preseason headlines"}</h3>
+        <h3 className="detail__heading">{current ? "Recent news" : "Preseason headlines"}</h3>
         {(current ? current.news : player.headlines).length ? (
-          <ul className="forecast__list">
+          <ul className="detail__list">
             {(current ? current.news : player.headlines).map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
         ) : (
-          <p className="forecast__muted">None found.</p>
+          <p className="detail__muted">None found.</p>
         )}
       </div>
     </div>
@@ -129,7 +129,7 @@ export function ForecastPage() {
   }, [data, search, sort]);
 
   return (
-    <section className="forecast">
+    <section>
       <div className="pagehead">
         <div>
           <h1 className="pagehead__title">Forecast</h1>
@@ -154,11 +154,11 @@ export function ForecastPage() {
               <option value="risk">By injury risk</option>
               <option value="change">By biggest change</option>
             </select>
-            <span className="forecast__muted">
+            <span className="detail__muted">
               As of {data.asOf}. Model fit on {data.fittedOn.length} seasons.
             </span>
           </div>
-          <table className="roster forecast__table">
+          <table className="roster datatable">
             <thead>
               <tr>
                 <th>Player</th>
@@ -180,34 +180,34 @@ export function ForecastPage() {
                 const gamesAgainst = p.current ? p.preseason.gp : p.baseline.gp;
                 return (
                   <Fragment key={p.playerKey}>
-                    <tr className={`forecast__row${open === p.playerKey ? " forecast__row--open" : ""}`} onClick={() => setOpen(open === p.playerKey ? null : p.playerKey)}>
+                    <tr className={`datatable__row${open === p.playerKey ? " datatable__row--open" : ""}`} onClick={() => setOpen(open === p.playerKey ? null : p.playerKey)}>
                       <td>
                         <span className="roster__name">{p.name}</span>
                         <span className="roster__meta">
                           {p.team} · {p.positions.join(", ")}
                           {p.age != null ? ` · ${Math.floor(p.age)}` : ""}
                         </span>
-                        {p.teamChanged ? <span className="forecast__tag">New team</span> : null}
-                        {p.rookie ? <span className="forecast__tag">Rookie</span> : null}
+                        {p.teamChanged ? <span className="tag">New team</span> : null}
+                        {p.rookie ? <span className="tag">Rookie</span> : null}
                       </td>
-                      <td className="forecast__cell">{p.marketRank ?? "-"}</td>
+                      <td className="datatable__cell">{p.marketRank ?? "-"}</td>
                       {COUNTING.map((s) => (
-                        <td key={s} className="forecast__cell">
+                        <td key={s} className="datatable__cell">
                           {ours[s].toFixed(1)}
                           <Delta value={ours[s] - against[s]} digits={1} invert={s === "TO"} />
                         </td>
                       ))}
                       {PERCENTS.map(({ label, made, attempts }) => (
-                        <td key={label} className="forecast__cell">
+                        <td key={label} className="datatable__cell">
                           {pct(ours, made, attempts).toFixed(3).slice(1)}
                           <Delta value={100 * (pct(ours, made, attempts) - pct(against, made, attempts))} digits={1} />
                         </td>
                       ))}
-                      <td className="forecast__cell">
+                      <td className="datatable__cell">
                         {games.toFixed(0)}
                         <Delta value={games - gamesAgainst} digits={0} />
                       </td>
-                      <td className={`forecast__cell${p.preseason.risk >= 0.5 ? " forecast__cell--risk" : ""}`}>{Math.round(100 * p.preseason.risk)}%</td>
+                      <td className={`datatable__cell${p.preseason.risk >= 0.5 ? " datatable__cell--risk" : ""}`}>{Math.round(100 * p.preseason.risk)}%</td>
                     </tr>
                     {open === p.playerKey ? (
                       <tr>

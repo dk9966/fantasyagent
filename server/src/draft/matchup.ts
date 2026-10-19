@@ -1,11 +1,38 @@
 /**
  * Head-to-head matchup math. A team's strength in a category is the sum of its
- * players' G-scores; the weekly gap between two rosters is roughly normal, and
- * the week goes to whoever takes more than half the categories.
+ * players' G-scores, and the weekly gap between two rosters is roughly normal.
+ * What a week is worth depends on the league: under head-to-head categories
+ * every category is a win or a loss, under one-win only the week is.
  */
 import type { BoardPlayer } from "./board.js";
 import { CATEGORIES, G_FRACTION, type Category } from "./categories.js";
 import type { CategoryScores } from "./value.js";
+
+export type Scoring = "categories" | "week";
+
+/** Yahoo's `scoring_type`: "headone" counts one win a week; plain "head" counts every category. */
+export function scoringOf(yahooScoringType: string): Scoring {
+  return yahooScoringType === "headone" ? "week" : "categories";
+}
+
+function choose(n: number, k: number): number {
+  let out = 1;
+  for (let i = 1; i <= k; i += 1) out = (out * (n - k + i)) / i;
+  return out;
+}
+
+/**
+ * How much winning percentage a small, even edge in every category is worth.
+ * Each-category scoring passes it through one for one; one-win scoring
+ * magnifies it by the slope of the majority rule at even odds,
+ * n * C(n - 1, floor(n / 2)) / 2^(n - 1): about 2.46 for nine categories.
+ * Margins written in category units scale by this.
+ */
+export function leverage(scoring: Scoring, numCategories: number): number {
+  if (scoring === "categories") return 1;
+  const n = numCategories;
+  return (n * choose(n - 1, Math.floor(n / 2))) / 2 ** (n - 1);
+}
 
 /**
  * Spread of the weekly gap between two known rosters, in G units. A G-score's
@@ -39,11 +66,18 @@ export type Matchup = {
   /** Our chance of winning each category in a week. */
   categories: Partial<Record<Category, number>>;
   expectedCats: number;
-  /** Our chance of winning the week; a tie counts half. */
+  /** Our chance of winning the week on categories; a tie counts half. */
   winProb: number;
+  /** Expected share of the week's record that is ours, under the league's scoring. */
+  winPct: number;
 };
 
-export function matchup(ours: CategoryScores, theirs: CategoryScores, categories: Category[], rosterSize: number): Matchup {
+export function matchup(
+  ours: CategoryScores,
+  theirs: CategoryScores,
+  opts: { categories: Category[]; rosterSize: number; scoring: Scoring },
+): Matchup {
+  const { categories, rosterSize } = opts;
   const probs = categories.map((cat) => normalCdf((ours[cat] - theirs[cat]) / categorySpread(cat, rosterSize)));
 
   // Distribution of categories won: each category is its own coin.
@@ -58,10 +92,12 @@ export function matchup(ours: CategoryScores, theirs: CategoryScores, categories
   }
   const n = categories.length;
   const winProb = won.reduce((sum, q, k) => sum + (2 * k > n ? q : 2 * k === n ? q / 2 : 0), 0);
+  const expectedCats = probs.reduce((a, b) => a + b, 0);
 
   return {
     categories: Object.fromEntries(categories.map((cat, i) => [cat, probs[i]!])),
-    expectedCats: probs.reduce((a, b) => a + b, 0),
+    expectedCats,
     winProb,
+    winPct: opts.scoring === "week" ? winProb : expectedCats / n,
   };
 }

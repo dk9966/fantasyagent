@@ -1,4 +1,5 @@
 import { cached, DAY, HOUR } from "../cache.js";
+import { compactDate } from "../dates.js";
 import { log } from "../log.js";
 import { normalizeAbbr } from "./schedule.js";
 
@@ -154,6 +155,14 @@ function parseMadeAttempt(value: string): [number, number] {
   return [Number.isFinite(made) ? made! : 0, Number.isFinite(att) ? att! : 0];
 }
 
+/** "32" or "32:14" (minutes:seconds) from a box score. */
+export function parseMinutes(raw: string): number {
+  const clock = /^(\d+):(\d{1,2})$/.exec(raw.trim());
+  if (clock) return Number(clock[1]) + Number(clock[2]) / 60;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function lineFromStats(labels: string[], stats: string[]): { minutes: number; stats: Record<string, number> } {
   const out: Record<string, number> = {};
   let minutes = 0;
@@ -162,7 +171,7 @@ function lineFromStats(labels: string[], stats: string[]): { minutes: number; st
     if (raw == null) return;
     switch (label) {
       case "MIN":
-        minutes = Number(raw) || 0;
+        minutes = parseMinutes(raw);
         break;
       case "FG": {
         const [m, a] = parseMadeAttempt(raw);
@@ -289,6 +298,118 @@ function fetchNews(athleteId: string): Promise<NewsItem[]> {
     unique.sort((a, b) => (a.published < b.published ? 1 : -1));
     return unique.slice(0, 15);
   });
+}
+
+export type LiveSide = {
+  abbr: string;
+  /** Short name, e.g. "Celtics". */
+  name: string;
+  score: number;
+};
+
+export type LiveGame = {
+  id: string;
+  state: "pre" | "in" | "post";
+  /** Scheduled tip, ISO. */
+  startsAt: string;
+  /** Game minutes played so far, overtime included. */
+  elapsed: number;
+  margin: number;
+  away: LiveSide;
+  home: LiveSide;
+  /** ESPN status, e.g. "Final" or "Final/OT". */
+  detail: string;
+};
+
+export type LivePlayer = {
+  espnId: string;
+  name: string;
+  team: string;
+  position: string;
+  starter: boolean;
+  minutes: number;
+  stats: Record<string, number>;
+  didNotPlay: boolean;
+  /** Why a player sits, e.g. "RIGHT CALF STRAIN" or "COACH'S DECISION". */
+  reason: string;
+  ejected: boolean;
+};
+
+const QUARTER_MINUTES = 12;
+const OVERTIME_MINUTES = 5;
+
+export function elapsedMinutes(period: number, clockSeconds: number): number {
+  if (period <= 0) return 0;
+  const before = Math.min(period - 1, 4) * QUARTER_MINUTES + Math.max(0, period - 5) * OVERTIME_MINUTES;
+  const length = period <= 4 ? QUARTER_MINUTES : OVERTIME_MINUTES;
+  return before + length - clockSeconds / 60;
+}
+
+/** Uncached: the live watcher needs the clock as it is now. */
+export async function liveScoreboard(isoDate: string): Promise<LiveGame[]> {
+  const json = await getJson(`${SITE}/scoreboard?dates=${compactDate(isoDate)}`);
+  const events = isRecord(json) && Array.isArray(json.events) ? json.events.filter(isRecord) : [];
+  return events.map((event) => {
+    const status = isRecord(event.status) ? event.status : {};
+    const state = isRecord(status.type) ? String(status.type.state ?? "") : "";
+    const competition = Array.isArray(event.competitions) && isRecord(event.competitions[0]) ? event.competitions[0] : {};
+    const competitors = Array.isArray(competition.competitors) ? competition.competitors.filter(isRecord) : [];
+    const away = liveSide(competitors, "away");
+    const home = liveSide(competitors, "home");
+    return {
+      id: String(event.id ?? ""),
+      state: state === "in" || state === "post" ? state : "pre",
+      startsAt: String(event.date ?? ""),
+      elapsed: elapsedMinutes(Number(status.period) || 0, Number(status.clock) || 0),
+      margin: Math.abs(away.score - home.score),
+      away,
+      home,
+      detail: isRecord(status.type) ? String(status.type.shortDetail ?? "") : "",
+    };
+  });
+}
+
+function liveSide(competitors: Record<string, unknown>[], homeAway: "home" | "away"): LiveSide {
+  const row = competitors.find((c) => c.homeAway === homeAway) ?? competitors[homeAway === "away" ? 0 : 1] ?? {};
+  const team = isRecord(row.team) ? row.team : {};
+  const name = String(team.shortDisplayName || team.displayName || team.abbreviation || "");
+  return {
+    abbr: normalizeAbbr(String(team.abbreviation ?? "")),
+    name: name || (homeAway === "home" ? "Home" : "Away"),
+    score: Number(row.score) || 0,
+  };
+}
+
+export async function liveBoxScore(gameId: string): Promise<LivePlayer[]> {
+  const json = await getJson(`${SITE}/summary?event=${gameId}`);
+  const sides = isRecord(json) && isRecord(json.boxscore) && Array.isArray(json.boxscore.players) ? json.boxscore.players : [];
+  const out: LivePlayer[] = [];
+  for (const side of sides.filter(isRecord)) {
+    const team = isRecord(side.team) ? normalizeAbbr(String(side.team.abbreviation ?? "")) : "";
+    const groups = Array.isArray(side.statistics) ? side.statistics.filter(isRecord) : [];
+    for (const group of groups) {
+      const labels = Array.isArray(group.labels) ? group.labels.map(String) : [];
+      const rows = Array.isArray(group.athletes) ? group.athletes.filter(isRecord) : [];
+      for (const row of rows) {
+        const athlete = isRecord(row.athlete) ? row.athlete : {};
+        const stats = Array.isArray(row.stats) ? row.stats.map(String) : [];
+        const line = lineFromStats(labels, stats);
+        out.push({
+          espnId: String(athlete.id ?? ""),
+          name: String(athlete.displayName ?? ""),
+          team,
+          position: isRecord(athlete.position) ? String(athlete.position.abbreviation ?? "") : "",
+          starter: row.starter === true,
+          minutes: line.minutes,
+          stats: line.stats,
+          didNotPlay: row.didNotPlay === true,
+          reason: String(row.reason ?? ""),
+          ejected: row.ejected === true,
+        });
+      }
+    }
+  }
+  return out;
 }
 
 /** The injuries feed omits athlete.id; it only appears inside the player-card link. */

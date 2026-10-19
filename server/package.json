@@ -12,13 +12,15 @@
     "backtest": "tsx src/backtest/run.ts",
     "forecast:fetch": "tsx src/forecast/history.ts",
     "forecast:fit": "tsx src/forecast/fit.ts",
-    "forecast:backtest": "tsx src/forecast/backtest.ts"
+    "forecast:backtest": "tsx src/forecast/backtest.ts",
+    "prep": "tsx src/prep/run.ts"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.56",
-    "@ai-sdk/openai": "^4.0.69",
+    "@ai-sdk/anthropic": "^4.0.82",
+    "@ai-sdk/openai": "^4.0.96",
+    "@ai-sdk/xai": "^5.0.24",
     "@hono/node-server": "^1.19.0",
-    "ai": "^7.0.105",
+    "ai": "^7.0.143",
     "dotenv": "^17.2.2",
     "drizzle-orm": "^0.44.5",
     "fast-xml-parser": "^5.11.1",

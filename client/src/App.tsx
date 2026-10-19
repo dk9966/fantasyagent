@@ -6,6 +6,7 @@ import { DraftPage } from "./pages/DraftPage";
 import { ForecastPage } from "./pages/ForecastPage";
 import { InboxPage } from "./pages/InboxPage";
 import { LoginPage } from "./pages/LoginPage";
+import { PrepPage } from "./pages/PrepPage";
 import { TeamPage } from "./pages/TeamPage";
 import { TeamsPage } from "./pages/TeamsPage";
 
@@ -24,6 +25,9 @@ function Shell({ children }: { children: ReactNode }) {
         <nav className="app__nav">
           <Link className={location.pathname.startsWith("/teams") ? "app__link app__link--active" : "app__link"} to="/teams">
             Teams
+          </Link>
+          <Link className={location.pathname.startsWith("/prep") ? "app__link app__link--active" : "app__link"} to="/prep">
+            Prep
           </Link>
           <Link className={location.pathname.startsWith("/forecast") ? "app__link app__link--active" : "app__link"} to="/forecast">
             Forecast
@@ -87,6 +91,14 @@ export function App() {
         element={
           <Guard>
             <DraftPage />
+          </Guard>
+        }
+      />
+      <Route
+        path="/prep"
+        element={
+          <Guard>
+            <PrepPage />
           </Guard>
         }
       />

@@ -5,6 +5,8 @@ import type { YahooClient } from "../yahoo/client.js";
 import type { LeagueSettings } from "../yahoo/types.js";
 import { buildInput, candidateInput, fieldInput, writePlan, type DraftPlan } from "./judge.js";
 import { openRoom, playOut } from "./field.js";
+import { PLAYOFFS } from "../league.js";
+import { scoringOf } from "./matchup.js";
 import { pickNumber, picksForSlot } from "./order.js";
 import { recommend, type Recommendation } from "./recommend.js";
 import { ensureDraft, loadPicks, projectedBoard, updateDraft, type Draft, type Team } from "./service.js";
@@ -31,7 +33,15 @@ export async function writeDraftPlan(team: Team, yahoo: YahooClient | null, sett
   const ourPicks = picksForSlot(slot, draft.numTeams, draft.rosterSize);
   /** Picks made so far, then the room's forecast picks and our planned ones. */
   const forecast = picks.map((p) => ({ pick: p.pick, playerKey: p.playerKey }));
-  const league = { board, ourPlayerKeys: ourKeys, ourSlot: slot, numTeams: draft.numTeams, rosterSize: draft.rosterSize };
+  const league = {
+    board,
+    ourPlayerKeys: ourKeys,
+    ourSlot: slot,
+    numTeams: draft.numTeams,
+    rosterSize: draft.rosterSize,
+    scoring: scoringOf(settings.scoringType),
+    playoff: scoringOf(settings.scoringType) === "categories" ? PLAYOFFS : null,
+  };
 
   const rounds: Array<{ round: number; pick: number; rec: Recommendation }> = [];
   for (let round = 1; round <= Math.min(PLAN_ROUNDS, draft.rosterSize); round += 1) {
@@ -48,7 +58,6 @@ export async function writeDraftPlan(team: Team, yahoo: YahooClient | null, sett
       currentPick: pick,
       round,
       remainingPicks: ourPicks.filter((p) => p >= pick),
-      committedBuild: draft.committedBuild,
       limit: TARGETS_PER_ROUND,
     });
     rounds.push({ round, pick, rec });

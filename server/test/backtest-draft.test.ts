@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildBoard } from "../src/draft/board.ts";
-import { CATEGORIES, EMPTY_LINE } from "../src/draft/categories.ts";
+import { CATEGORIES, EMPTY_LINE, type Category } from "../src/draft/categories.ts";
+import { valueUnder } from "../src/draft/value.ts";
 import { openStartingSlots } from "../src/draft/recommend.ts";
 import { marketPick, runDraft } from "../src/backtest/draft.ts";
 import { LEAGUE, ROSTER_POSITIONS } from "../src/backtest/league.ts";
@@ -43,15 +44,16 @@ function board(size: number) {
 }
 
 describe("runDraft", () => {
-  const small = board(220);
+  const { numTeams, rounds } = LEAGUE;
+  const small = board(numTeams * rounds + 40);
 
-  it("fills twelve legal 13-man rosters with no player taken twice", () => {
+  it(`fills ${numTeams} legal ${rounds}-man rosters with no player taken twice`, () => {
     const { rosters } = runDraft({ board: small, ourSlot: 4, ourDrafter: "market", seed: 7 });
     const byKey = new Map(small.players.map((p) => [p.playerKey, p]));
-    assert.equal(rosters.length, 12);
-    assert.equal(new Set(rosters.flat()).size, 12 * 13);
+    assert.equal(rosters.length, numTeams);
+    assert.equal(new Set(rosters.flat()).size, numTeams * rounds);
     for (const roster of rosters) {
-      assert.equal(roster.length, 13);
+      assert.equal(roster.length, rounds);
       assert.deepEqual(openStartingSlots(ROSTER_POSITIONS, roster.map((k) => byKey.get(k)!)), []);
     }
   });
@@ -61,6 +63,12 @@ describe("runDraft", () => {
     const b = runDraft({ board: small, ourSlot: 9, ourDrafter: "brain", seed: 3 });
     assert.deepEqual(a.rosters, b.rosters);
     assert.ok(a.build);
+  });
+
+  it("gives rivals in the punting room different rosters from the ADP room", () => {
+    const adp = runDraft({ board: small, ourSlot: 4, ourDrafter: "market", seed: 7 });
+    const punt = runDraft({ board: small, ourSlot: 4, ourDrafter: "market", seed: 7, room: "punt" });
+    assert.notDeepEqual(adp.rosters, punt.rosters);
   });
 
   it("varies opponents' picks with the seed", () => {
@@ -74,13 +82,24 @@ describe("marketPick", () => {
   const players = board(40).players;
 
   it("only takes a player who fills an open starting slot when picks run short", () => {
-    const roster = players.filter((p) => p.positions.length === 1 && p.positions[0] !== "C").slice(0, 8);
+    const roster = players.filter((p) => p.positions.length === 1 && p.positions[0] !== "C").slice(0, 9);
     const open = openStartingSlots(ROSTER_POSITIONS, roster);
-    assert.ok(open.includes("C"));
+    assert.deepEqual(open, ["C", "C"]);
     const available = players.filter((p) => !roster.includes(p));
     for (let seed = 0; seed < 20; seed += 1) {
       const pick = marketPick(available, roster, open.length, 13, mulberry32(seed))!;
       assert.ok(pick.positions.includes("C"), `${pick.positions} fills no open slot`);
+    }
+  });
+
+  it("leans toward its build from the third round, among the top of its board", () => {
+    const five = players.slice(0, 5);
+    const punt = new Set<Category>(["FG%"]);
+    const fit = (p: (typeof five)[number]) => valueUnder(p.season, punt, [...CATEGORIES]);
+    const best = five.reduce((a, b) => (fit(b) > fit(a) ? b : a));
+    for (let seed = 0; seed < 10; seed += 1) {
+      const pick = marketPick(five, [], 13, 3, mulberry32(seed), { punt, categories: [...CATEGORIES] })!;
+      assert.equal(pick.playerKey, best.playerKey);
     }
   });
 

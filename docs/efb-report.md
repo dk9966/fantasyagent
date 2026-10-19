@@ -2,7 +2,7 @@
 
 ## Thesis
 
-In head-to-head category leagues you do not need to be good at everything. You need to beat the team in front of you in 5 of 9 categories, every week. Elite Fantasy Basketball (EFB) builds its whole draft approach on that idea. Pick categories to concede, build around players whose value jumps once those categories are ignored, and lean on the fact that the room drafts off the host site's rankings, so most of it can be predicted. Our old draft engine punted by maximizing our own category totals, with a flat penalty for each conceded category. It never looked at the other eleven teams. The new engine forecasts the room from ADP and reads each rival's punt from their picks. It scores every pick by our chance of winning the week, meaning 5 or more categories, against each real opponent.
+In head-to-head category leagues you do not need to be good at everything. You need to beat the team in front of you in 5 of 9 categories, every week. Elite Fantasy Basketball (EFB) builds its whole draft approach on that idea. Pick categories to concede, build around players whose value jumps once those categories are ignored, and lean on the fact that the room drafts off the host site's rankings, so most of it can be predicted. Our old draft engine punted by maximizing our own category totals, with a flat penalty for each conceded category. It never looked at the other eleven teams. The new engine forecasts the room from ADP and reads each rival's punt from their picks. It scores every pick by what it does to our record against each real opponent. In an each-category league like ours that means expected categories won per week. In a one-win league it would mean the chance of taking 5 or more.
 
 ## The story in plain English
 
@@ -56,7 +56,7 @@ What this means for us: the value of a punt depends on how many rivals share it.
 
 The site frames a winning team as one with a clear path to five categories each week. A recurring example: punt assists, win both percentages, and win turnovers, and you are most of the way there. The 26/27 previews make a related point about bad weeks (injuries, light schedules). A team built around FG% and FT% can still win three or four categories and survive the week, while one built on counting stats folds. Percentages do not care how many games you play.
 
-What this means for us: the target is the chance of winning 5 of 9 against each opponent, not total value. The new matchup model works this way. Each category is a coin weighted by the gap between rosters, and the week is won with a majority.
+What this means for us: the target is matchup results against each opponent, not total value. Each category is a coin weighted by the gap between rosters. In our league every category counts toward the standings, so the engine maximizes categories won per week. A punt has to earn back the category it gives up every single week. In one-win leagues it would instead maximize the chance of taking a majority.
 
 ### 5. Fit beats best-available
 
@@ -83,15 +83,16 @@ What this means for us: this falls out of the forecast. When the room will clear
 The old engine compared about fifteen punt builds by our own roster strength, plus a greedy simulation of our picks, minus a fixed penalty per punted category. It ignored the other teams. The new engine changes four things:
 
 1. **The room is forecast** (`server/src/draft/field.ts`). Rivals draft by ADP. Once a rival has three players, any category where they sit at least one standard deviation below the league reads as a punt (two at most). From then on, that team takes the best fit for its build among the top three players left on ADP. This is the "monitor what the other teams are drafting" piece. It updates after every pick.
-2. **The goal is weekly wins against real opponents** (`server/src/draft/matchup.ts`). For each rival we compare final category totals. Each category's win chance comes from the gap divided by the week-to-week spread, as in the G-score paper's appendix (arXiv 2307.02188). The chance of winning the week is the chance of taking a majority, so 5 of 9, with a tie counting half. The number we maximize is the average of that across all rivals.
+2. **The goal is weekly wins against real opponents** (`server/src/draft/matchup.ts`). For each rival we compare final category totals. Each category's win chance comes from the gap divided by the week-to-week spread, as in the G-score paper's appendix (arXiv 2307.02188). How a week counts follows the league's Yahoo scoring type. Under head-to-head categories (ours) it is the expected share of categories won. Under one-win it is the chance of taking a majority, with a tie counting half. The number we maximize is the average across all rivals.
 3. **Builds compete on that number** (`server/src/draft/punt.ts`). Each of eighteen builds (balanced, nine single punts, eight pairings) is played out to the last pick. Its fit is the weekly win rate it produces. The per-category penalty and the ADP slack setting are gone. A punt now wins only if it beats the field. Early rounds still hedge across builds, and later rounds commit.
 4. **Picks are scored by what they do to our odds** (`server/src/draft/recommend.ts`). Each available player is tested as our next pick under the leading builds. The candidate list shows his win rate and the categories he swings. A side panel lists every rival with its read punt, our odds against it, and the categories we lead and trail.
 
-In a calibration run on our 400 real projections (12 teams, 13 rounds, from slots 7 and 12), the engine projected about an 80% weekly win rate against an ADP room. It was favored in 5 or more categories against 8 of 11 rivals, and the punt reads on rival teams looked sensible.
+In a calibration run on our 400 real projections (12 teams, 13 rounds, from slots 7 and 12, each-category scoring), final rosters projected to about 4.8 of 9 categories a week against the average rival (a 53-54% category win rate). That is favored against 10 of 11 teams, and the punt reads on rival teams looked sensible. The edges between builds are small, a tenth of a category a week or less. Slot 7 stayed close to balanced with a late lean toward punt blocks. Slot 12 settled on punt FG% or punt REB. Our league counts every category toward the regular-season standings and then advances the team that wins more categories in each playoff week, so a punt is worth it when the team still projects to make the bracket.
 
 ## Limits
 
 - The paywalled guides' player lists and rankings were not available. The engine uses our own projections and the host site's ADP, not EFB's rankings.
 - Third-round reversal is not modeled. The snake order is standard.
-- Practice mode still fills rival picks with random noise around ADP, not with the lean model. The forecast is only used for planning.
+- Practice mode still fills rival picks with random noise around ADP, not with the lean model. That is fine when the other teams' picks are entered by hand.
+- The pull toward Yahoo's preseason rank is learned per room from rival picks. Before about two rounds are in, the forecast stays close to Yahoo's ADP.
 - The backtest's opponents still do not punt, so backtest gains understate the effect of reading the room.

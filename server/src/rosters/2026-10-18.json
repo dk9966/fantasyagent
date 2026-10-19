@@ -1,0 +1,2731 @@
+{
+  "leagueId": "34027",
+  "leagueName": "26-27 Fantasy Basketball",
+  "source": "https://basketball.fantasysports.yahoo.com/nba/34027/startingrosters",
+  "capturedAt": "2026-10-18",
+  "slate": "2026-10-20",
+  "scoring": "head-to-head categories",
+  "categories": [
+    "FG%",
+    "FT%",
+    "3PTM",
+    "PTS",
+    "REB",
+    "AST",
+    "ST",
+    "BLK",
+    "TO"
+  ],
+  "teams": [
+    {
+      "name": "Nick's Neat Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Keyonte George",
+          "nbaTeam": "UTA",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Kevin Durant",
+          "nbaTeam": "HOU",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Darius Garland",
+          "nbaTeam": "LAC",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Keldon Johnson",
+          "nbaTeam": "SAS",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "PF",
+          "name": "Karl-Anthony Towns",
+          "nbaTeam": "NYK",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "F",
+          "name": "RJ Barrett",
+          "nbaTeam": "TOR",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Yves Missi",
+          "nbaTeam": "NOP",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Adem Bona",
+          "nbaTeam": "PHI",
+          "positions": [
+            "C"
+          ],
+          "status": "Q",
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "Util",
+          "name": "Ty Jerome",
+          "nbaTeam": "MEM",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Tre Jones",
+          "nbaTeam": "CHI",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Deandre Ayton",
+          "nbaTeam": "WAS",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Jaime Jaquez Jr.",
+          "nbaTeam": "MIL",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Zach Edey",
+          "nbaTeam": "MEM",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Isaiah Collier",
+          "nbaTeam": "UTA",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Derrick Jones Jr.",
+          "nbaTeam": "LAC",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Will's Amazing Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "LaMelo Ball",
+          "nbaTeam": "MIN",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Deni Avdija",
+          "nbaTeam": "POR",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Cedric Coward",
+          "nbaTeam": "MEM",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Jayson Tatum",
+          "nbaTeam": "BOS",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "PF",
+          "name": "Julius Randle",
+          "nbaTeam": "BKN",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Andrew Wiggins",
+          "nbaTeam": "MIA",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Joel Embiid",
+          "nbaTeam": "PHI",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "C",
+          "name": "Daniel Gafford",
+          "nbaTeam": "DAL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Kyshawn George",
+          "nbaTeam": "WAS",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Dillon Brooks",
+          "nbaTeam": "PHX",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Ace Bailey",
+          "nbaTeam": "UTA",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Tobias Harris",
+          "nbaTeam": "SAS",
+          "positions": [
+            "PF"
+          ],
+          "status": "Q",
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "BN",
+          "name": "Dennis Schröder",
+          "nbaTeam": "CHA",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Joan Beringer",
+          "nbaTeam": "MIN",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Al Horford",
+          "nbaTeam": "GSW",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Samuel's Superb Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Anthony Edwards",
+          "nbaTeam": "MIN",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Christian Braun",
+          "nbaTeam": "DEN",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Damian Lillard",
+          "nbaTeam": "POR",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Hugo González",
+          "nbaTeam": "BOS",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "PF",
+          "name": "LeBron James",
+          "nbaTeam": "PHI",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "F",
+          "name": "Yaxel Lendeborg",
+          "nbaTeam": "GSW",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Khaman Maluach",
+          "nbaTeam": "PHX",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Luke Kornet",
+          "nbaTeam": "SAS",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "Util",
+          "name": "VJ Edgecombe",
+          "nbaTeam": "PHI",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "Util",
+          "name": "Ajay Mitchell",
+          "nbaTeam": "OKC",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "Util",
+          "name": "Keaton Wagler",
+          "nbaTeam": "LAC",
+          "positions": [
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Kawhi Leonard",
+          "nbaTeam": "TOR",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Alperen Şengün",
+          "nbaTeam": "HOU",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Cam Spencer",
+          "nbaTeam": "MEM",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Hannes Steinbach",
+          "nbaTeam": "CHA",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "IL",
+          "name": "Jusuf Nurkić",
+          "nbaTeam": "UTA",
+          "positions": [
+            "C"
+          ],
+          "status": "O",
+          "game": null
+        },
+        {
+          "slot": "IL",
+          "name": "Y. Konan Niederhäuser",
+          "nbaTeam": "LAC",
+          "positions": [
+            "C"
+          ],
+          "status": "O",
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Henry's Perfect Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Shai Gilgeous-Alexander",
+          "nbaTeam": "OKC",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "SG",
+          "name": "Austin Reaves",
+          "nbaTeam": "LAL",
+          "positions": [
+            "PG",
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Immanuel Quickley",
+          "nbaTeam": "TOR",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Jalen Williams",
+          "nbaTeam": "OKC",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "PF",
+          "name": "OG Anunoby",
+          "nbaTeam": "NYK",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "F",
+          "name": "Keegan Murray",
+          "nbaTeam": "SAC",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Alex Sarr",
+          "nbaTeam": "WAS",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Wendell Carter Jr.",
+          "nbaTeam": "ORL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Rui Hachimura",
+          "nbaTeam": "LAC",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Saddiq Bey",
+          "nbaTeam": "NOP",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Pelle Larsson",
+          "nbaTeam": "MIA",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Maxime Raynaud",
+          "nbaTeam": "SAC",
+          "positions": [
+            "C"
+          ],
+          "status": "O",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Baylor Scheierman",
+          "nbaTeam": "BOS",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "BN",
+          "name": "Terrence Shannon Jr.",
+          "nbaTeam": "MIN",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Tre Johnson",
+          "nbaTeam": "WAS",
+          "positions": [
+            "PG",
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Anson's Astounding Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Ryan Rollins",
+          "nbaTeam": "MIL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Jalen Suggs",
+          "nbaTeam": "ORL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Collin Gillespie",
+          "nbaTeam": "PHX",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Lauri Markkanen",
+          "nbaTeam": "UTA",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Brandon Miller",
+          "nbaTeam": "CHA",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Matas Buzelis",
+          "nbaTeam": "CHI",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Victor Wembanyama",
+          "nbaTeam": "SAS",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "C",
+          "name": "Day'Ron Sharpe",
+          "nbaTeam": "BKN",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Peyton Watson",
+          "nbaTeam": "CLE",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Egor Dëmin",
+          "nbaTeam": "BKN",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Jared McCain",
+          "nbaTeam": "OKC",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "BN",
+          "name": "Isaiah Stewart",
+          "nbaTeam": "MEM",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": "O",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Daniss Jenkins",
+          "nbaTeam": "DET",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "BN",
+          "name": "Jamal Shead",
+          "nbaTeam": "TOR",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Aday Mara",
+          "nbaTeam": "OKC",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        }
+      ]
+    },
+    {
+      "name": "Daniel's Diddly Team",
+      "ours": true,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Jalen Brunson",
+          "nbaTeam": "NYK",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "SG",
+          "name": "James Harden",
+          "nbaTeam": "CLE",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Kon Knueppel",
+          "nbaTeam": "CHA",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "DeMar DeRozan",
+          "nbaTeam": "DEN",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Naz Reid",
+          "nbaTeam": "CHA",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Derik Queen",
+          "nbaTeam": "NOP",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Nikola Jokić",
+          "nbaTeam": "DEN",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Moritz Wagner",
+          "nbaTeam": "BKN",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Brandin Podziemski",
+          "nbaTeam": "GSW",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Fred VanVleet",
+          "nbaTeam": "HOU",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Devin Vassell",
+          "nbaTeam": "SAS",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "BN",
+          "name": "Jeremiah Fears",
+          "nbaTeam": "NOP",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Jerami Grant",
+          "nbaTeam": "MEM",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": "P",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Bones Hyland",
+          "nbaTeam": "MIN",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Dereck Lively II",
+          "nbaTeam": "DAL",
+          "positions": [
+            "C"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "IL",
+          "name": "Kristaps Porziņģis",
+          "nbaTeam": "GSW",
+          "positions": [
+            "C"
+          ],
+          "status": "O",
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Charles's Cool Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Donovan Mitchell",
+          "nbaTeam": "CLE",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Derrick White",
+          "nbaTeam": "BOS",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "G",
+          "name": "Jamal Murray",
+          "nbaTeam": "DEN",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Ausar Thompson",
+          "nbaTeam": "DET",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "PF",
+          "name": "Sam Hauser",
+          "nbaTeam": "BOS",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "F",
+          "name": "Norman Powell",
+          "nbaTeam": "CHI",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Onyeka Okongwu",
+          "nbaTeam": "ATL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Jalen Smith",
+          "nbaTeam": "CHI",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "CJ McCollum",
+          "nbaTeam": "ATL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Kevin Porter Jr.",
+          "nbaTeam": "MIL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Ben Simmons",
+          "nbaTeam": "SAC",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Gui Santos",
+          "nbaTeam": "GSW",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Aaron Nesmith",
+          "nbaTeam": "IND",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Jay Huff",
+          "nbaTeam": "IND",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "De'Anthony Melton",
+          "nbaTeam": "GSW",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Nicky's Nifty Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Amen Thompson",
+          "nbaTeam": "HOU",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Ayo Dosunmu",
+          "nbaTeam": "MIN",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Anthony Black",
+          "nbaTeam": "ORL",
+          "positions": [
+            "PG",
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Scottie Barnes",
+          "nbaTeam": "TOR",
+          "positions": [
+            "SF",
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Cameron Boozer",
+          "nbaTeam": "MEM",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Pascal Siakam",
+          "nbaTeam": "IND",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Rudy Gobert",
+          "nbaTeam": "MIN",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Collin Murray-Boyles",
+          "nbaTeam": "TOR",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "AJ Dybantsa",
+          "nbaTeam": "WAS",
+          "positions": [
+            "SF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Draymond Green",
+          "nbaTeam": "GSW",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Mikel Brown Jr.",
+          "nbaTeam": "BKN",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Scoot Henderson",
+          "nbaTeam": "POR",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Brayden Burries",
+          "nbaTeam": "MIL",
+          "positions": [
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Royce O'Neale",
+          "nbaTeam": "CHA",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Aaron Wiggins",
+          "nbaTeam": "ATL",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Chef Nick",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Tyrese Haliburton",
+          "nbaTeam": "IND",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Dyson Daniels",
+          "nbaTeam": "ATL",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Cason Wallace",
+          "nbaTeam": "OKC",
+          "positions": [
+            "PG",
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "SF",
+          "name": "Paul George",
+          "nbaTeam": "BOS",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "PF",
+          "name": "Evan Mobley",
+          "nbaTeam": "CLE",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Jaren Jackson Jr.",
+          "nbaTeam": "UTA",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "P.J. Washington",
+          "nbaTeam": "DAL",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Brook Lopez",
+          "nbaTeam": "LAC",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Mikal Bridges",
+          "nbaTeam": "NYK",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "Util",
+          "name": "Toumani Camara",
+          "nbaTeam": "POR",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Tari Eason",
+          "nbaTeam": "HOU",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "T.J. McConnell",
+          "nbaTeam": "IND",
+          "positions": [
+            "PG"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Bilal Coulibaly",
+          "nbaTeam": "WAS",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Robert Williams III",
+          "nbaTeam": "POR",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Tyus Jones",
+          "nbaTeam": "DEN",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Dylan's Dandy Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Stephen Curry",
+          "nbaTeam": "GSW",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Anfernee Simons",
+          "nbaTeam": "PHI",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": "Q",
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "G",
+          "name": "Jrue Holiday",
+          "nbaTeam": "POR",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Jalen Johnson",
+          "nbaTeam": "ATL",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Anthony Davis",
+          "nbaTeam": "WAS",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Franz Wagner",
+          "nbaTeam": "ORL",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Zion Williamson",
+          "nbaTeam": "NOP",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Myles Turner",
+          "nbaTeam": "MIL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Nikola Vučević",
+          "nbaTeam": "ORL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Klay Thompson",
+          "nbaTeam": "MIA",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Collin Sexton",
+          "nbaTeam": "LAL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Nique Clifford",
+          "nbaTeam": "SAC",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Khris Middleton",
+          "nbaTeam": "WAS",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Paul Reed",
+          "nbaTeam": "DET",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "BN",
+          "name": "Buddy Hield",
+          "nbaTeam": "CHI",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Daolong's Astounding Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Tyler Herro",
+          "nbaTeam": "MIL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Isaiah Joe",
+          "nbaTeam": "DET",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "G",
+          "name": "Payton Pritchard",
+          "nbaTeam": "BOS",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "SF",
+          "name": "Cameron Johnson",
+          "nbaTeam": "DEN",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Jaylin Williams",
+          "nbaTeam": "OKC",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": "Q",
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "F",
+          "name": "John Collins",
+          "nbaTeam": "DET",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "C",
+          "name": "Walker Kessler",
+          "nbaTeam": "LAL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Neemias Queta",
+          "nbaTeam": "BOS",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "Util",
+          "name": "Darius Acuff Jr.",
+          "nbaTeam": "SAC",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Jakob Poeltl",
+          "nbaTeam": "TOR",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Scotty Pippen Jr.",
+          "nbaTeam": "MEM",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Trey Murphy III",
+          "nbaTeam": "NOP",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Giannis Antetokounmpo",
+          "nbaTeam": "MIA",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Tim Hardaway Jr.",
+          "nbaTeam": "MIA",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Zaccharie Risacher",
+          "nbaTeam": "DAL",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Michael's Marvelous Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Luka Dončić",
+          "nbaTeam": "LAL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "N. Alexander-Walker",
+          "nbaTeam": "ATL",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Trae Young",
+          "nbaTeam": "WAS",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Brandon Ingram",
+          "nbaTeam": "LAC",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": "O",
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Jimmy Butler III",
+          "nbaTeam": "GSW",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": "O",
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Herbert Jones",
+          "nbaTeam": "NOP",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Jalen Duren",
+          "nbaTeam": "DET",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "C",
+          "name": "Nic Claxton",
+          "nbaTeam": "CHI",
+          "positions": [
+            "C"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Dejounte Murray",
+          "nbaTeam": "NOP",
+          "positions": [
+            "PG"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Coby White",
+          "nbaTeam": "CHA",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Andrew Nembhard",
+          "nbaTeam": "IND",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Julian Champagnie",
+          "nbaTeam": "SAS",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "BN",
+          "name": "Oso Ighodaro",
+          "nbaTeam": "PHX",
+          "positions": [
+            "C"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Miles McBride",
+          "nbaTeam": "NYK",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "BN",
+          "name": "Marcus Smart",
+          "nbaTeam": "HOU",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Kyke's Peerless Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Tyrese Maxey",
+          "nbaTeam": "PHI",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "SG",
+          "name": "Desmond Bane",
+          "nbaTeam": "ORL",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Kyrie Irving",
+          "nbaTeam": "DAL",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Jaden McDaniels",
+          "nbaTeam": "MIN",
+          "positions": [
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Bam Adebayo",
+          "nbaTeam": "MIA",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Miles Bridges",
+          "nbaTeam": "PHX",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Kel'el Ware",
+          "nbaTeam": "MIL",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Sandro Mamukelashvili",
+          "nbaTeam": "LAL",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Darryn Peterson",
+          "nbaTeam": "UTA",
+          "positions": [
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Reed Sheppard",
+          "nbaTeam": "HOU",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Bobby Portis Jr.",
+          "nbaTeam": "MIA",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Kyle Filipowski",
+          "nbaTeam": "UTA",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Naji Marshall",
+          "nbaTeam": "DAL",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Kris Dunn",
+          "nbaTeam": "LAC",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Jaylon Tyson",
+          "nbaTeam": "CLE",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Douglas's Definitive Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Cade Cunningham",
+          "nbaTeam": "DET",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "SG",
+          "name": "Josh Hart",
+          "nbaTeam": "NYK",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "G",
+          "name": "De'Aaron Fox",
+          "nbaTeam": "SAS",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "SF",
+          "name": "Zach LaVine",
+          "nbaTeam": "SAC",
+          "positions": [
+            "PG",
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Chet Holmgren",
+          "nbaTeam": "OKC",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": "Q",
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "F",
+          "name": "Domantas Sabonis",
+          "nbaTeam": "SAC",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Ivica Zubac",
+          "nbaTeam": "IND",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Isaiah Hartenstein",
+          "nbaTeam": "OKC",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "Util",
+          "name": "Jalen Green",
+          "nbaTeam": "PHX",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Quentin Grimes",
+          "nbaTeam": "LAL",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Moussa Diabaté",
+          "nbaTeam": "CHA",
+          "positions": [
+            "C"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Jake LaRavia",
+          "nbaTeam": "LAL",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Jaylen Wells",
+          "nbaTeam": "MEM",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Dylan Cardwell",
+          "nbaTeam": "SAC",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": "O",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Precious Achiuwa",
+          "nbaTeam": "SAC",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "Joel's Boss Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Devin Booker",
+          "nbaTeam": "PHX",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Jaylen Brown",
+          "nbaTeam": "PHI",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": "7:00 am @ NYK"
+        },
+        {
+          "slot": "G",
+          "name": "Stephon Castle",
+          "nbaTeam": "SAS",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "SF",
+          "name": "Alex Caruso",
+          "nbaTeam": "OKC",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "9:30 am @ SAS"
+        },
+        {
+          "slot": "PF",
+          "name": "Paolo Banchero",
+          "nbaTeam": "ORL",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Aaron Gordon",
+          "nbaTeam": "DEN",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Jarrett Allen",
+          "nbaTeam": "CLE",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Mitchell Robinson",
+          "nbaTeam": "BOS",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "3:00 am @ DET"
+        },
+        {
+          "slot": "Util",
+          "name": "Dylan Harper",
+          "nbaTeam": "SAS",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": "9:30 am vs OKC"
+        },
+        {
+          "slot": "Util",
+          "name": "Andre Drummond",
+          "nbaTeam": "NYK",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": "7:00 am vs PHI"
+        },
+        {
+          "slot": "Util",
+          "name": "Jordan Poole",
+          "nbaTeam": "NOP",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Grayson Allen",
+          "nbaTeam": "CHA",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": "Q",
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Kevin Huerter",
+          "nbaTeam": "DET",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "BN",
+          "name": "De'Andre Hunter",
+          "nbaTeam": "SAC",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Morez Johnson Jr.",
+          "nbaTeam": "DAL",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    },
+    {
+      "name": "David's Rad Team",
+      "ours": false,
+      "players": [
+        {
+          "slot": "PG",
+          "name": "Josh Giddey",
+          "nbaTeam": "CHI",
+          "positions": [
+            "PG",
+            "SG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SG",
+          "name": "Cooper Flagg",
+          "nbaTeam": "DAL",
+          "positions": [
+            "SG",
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "G",
+          "name": "Ja Morant",
+          "nbaTeam": "POR",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "SF",
+          "name": "Michael Porter Jr.",
+          "nbaTeam": "BKN",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "PF",
+          "name": "Caleb Wilson",
+          "nbaTeam": "CHI",
+          "positions": [
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "F",
+          "name": "Jabari Smith Jr.",
+          "nbaTeam": "HOU",
+          "positions": [
+            "PF",
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Donovan Clingan",
+          "nbaTeam": "POR",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "C",
+          "name": "Isaiah Jackson",
+          "nbaTeam": "LAC",
+          "positions": [
+            "C"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Davion Mitchell",
+          "nbaTeam": "MIA",
+          "positions": [
+            "PG"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Jonathan Kuminga",
+          "nbaTeam": "MIN",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "Util",
+          "name": "Bennedict Mathurin",
+          "nbaTeam": "NOP",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Kelly Oubre Jr.",
+          "nbaTeam": "IND",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Kyle Kuzma",
+          "nbaTeam": "MIL",
+          "positions": [
+            "SF",
+            "PF"
+          ],
+          "status": null,
+          "game": null
+        },
+        {
+          "slot": "BN",
+          "name": "Duncan Robinson",
+          "nbaTeam": "DET",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": "3:00 am vs BOS"
+        },
+        {
+          "slot": "BN",
+          "name": "Max Christie",
+          "nbaTeam": "DAL",
+          "positions": [
+            "SG",
+            "SF"
+          ],
+          "status": null,
+          "game": null
+        }
+      ]
+    }
+  ]
+}

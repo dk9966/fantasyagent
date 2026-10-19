@@ -4,13 +4,20 @@ import { db } from "../db/index.js";
 import { yahooTokens } from "../db/schema.js";
 import { refreshAccessToken, YahooClient } from "../yahoo/client.js";
 
+export class YahooNotConnectedError extends Error {
+  constructor() {
+    super("Yahoo is not connected for this user");
+    this.name = "YahooNotConnectedError";
+  }
+}
+
 export async function yahooForUser(userId: string): Promise<YahooClient> {
   const row = await db
     .select()
     .from(yahooTokens)
     .where(eq(yahooTokens.userId, userId))
     .then((rows) => rows[0]);
-  if (!row) throw new Error("Yahoo is not connected for this user");
+  if (!row) throw new YahooNotConnectedError();
 
   let access = decrypt(row.accessTokenEnc);
   let refresh = decrypt(row.refreshTokenEnc);

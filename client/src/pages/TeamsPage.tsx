@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, type Team } from "../api";
 
 function when(value: string | null): string {
@@ -8,9 +8,10 @@ function when(value: string | null): string {
 }
 
 export function TeamsPage() {
+  const navigate = useNavigate();
   const [teams, setTeams] = useState<Team[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"sync" | "board" | null>(null);
 
   async function load() {
     const data = await api.teams();
@@ -23,7 +24,7 @@ export function TeamsPage() {
   }, []);
 
   async function sync() {
-    setBusy(true);
+    setBusy("sync");
     setError(null);
     try {
       await api.syncTeams();
@@ -31,7 +32,19 @@ export function TeamsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sync failed");
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  }
+
+  async function openBoard() {
+    setBusy("board");
+    setError(null);
+    try {
+      const { teamId } = await api.openLocalDraft({ numTeams: 16, draftPosition: null });
+      navigate(`/teams/${teamId}/draft`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open the board");
+      setBusy(null);
     }
   }
 
@@ -40,11 +53,16 @@ export function TeamsPage() {
       <div className="pagehead">
         <div>
           <h1 className="pagehead__title">Teams</h1>
-          <p className="pagehead__sub">Your leagues. A local draft does not need Yahoo.</p>
+          <p className="pagehead__sub">Your leagues. A private draft room is read with this Yahoo login.</p>
         </div>
-        <button className="button button--primary" type="button" disabled={busy} onClick={() => void sync()}>
-          {busy ? "Syncing…" : "Sync from Yahoo"}
-        </button>
+        <div className="pagehead__actions">
+          <button className="button" type="button" disabled={busy != null} onClick={() => void openBoard()}>
+            {busy === "board" ? "Opening…" : "Open a draft board"}
+          </button>
+          <button className="button button--primary" type="button" disabled={busy != null} onClick={() => void sync()}>
+            {busy === "sync" ? "Syncing…" : "Sync from Yahoo"}
+          </button>
+        </div>
       </div>
       {error ? <p className="banner banner--error">{error}</p> : null}
       {!teams.length ? (

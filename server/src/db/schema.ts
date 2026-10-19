@@ -204,14 +204,16 @@ export const drafts = pgTable("drafts", {
   leagueKey: text("league_key").notNull(),
   /** prep | live | done */
   status: text("status").notNull().default("prep"),
-  /** yahoo | practice | manual */
+  /** yahoo | manual */
   mode: text("mode").notNull().default("yahoo"),
+  /** Public mock room followed without a Yahoo app key. The team id is whose seat this board plays. */
+  roomLeagueId: text("room_league_id"),
+  roomTeamId: text("room_team_id"),
   draftPosition: integer("draft_position"),
   numTeams: integer("num_teams").notNull(),
   rosterSize: integer("roster_size").notNull(),
   pickSeconds: integer("pick_seconds"),
   draftTime: timestamp("draft_time", { withTimezone: true }),
-  committedBuild: text("committed_build"),
   plan: jsonb("plan").$type<Record<string, unknown> | null>(),
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -229,7 +231,7 @@ export const draftPicks = pgTable(
     round: integer("round").notNull(),
     teamKey: text("team_key").notNull(),
     playerKey: text("player_key").notNull(),
-    /** yahoo | manual | practice */
+    /** yahoo | room | manual */
     source: text("source").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -33,6 +33,13 @@ describe("projectPerGame", () => {
     assert.equal(projectPerGame({ ...base, teammateOutAtPosition: false }).roleChange, false);
     assert.equal(projectPerGame({ ...base, recentMinutes: 25, teammateOutAtPosition: true }).roleChange, false);
   });
+
+  it("bumps a confirmed role change before the minutes show it", () => {
+    const base = { last5Avg: 20, lastMonthAvg: 20, seasonAvg: 20, recentMinutes: 18, seasonMinutes: 18, teammateOutAtPosition: false };
+    const p = projectPerGame({ ...base, confirmedRole: true });
+    assert.equal(p.roleChange, true);
+    assert.ok(p.perGame > projectPerGame(base).perGame);
+  });
 });
 
 describe("usableGames", () => {

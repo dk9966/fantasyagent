@@ -13,7 +13,8 @@ import {
   destroySession,
   type AppEnv,
 } from "./session.js";
-import { exchangeCode, yahooAuthUrl } from "../yahoo/client.js";
+import { exchangeCode, loginGuid, yahooAuthUrl } from "../yahoo/client.js";
+import { YahooApiError } from "../yahoo/types.js";
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -53,6 +54,19 @@ authRoutes.get("/yahoo/callback", async (c) => {
   }
   const tokens = await exchangeCode(code);
   if (!tokens.guid) {
+    try {
+      tokens.guid = await loginGuid(tokens.accessToken);
+    } catch (error) {
+      if (error instanceof YahooApiError && error.status === 403) {
+        return c.redirect(
+          `${env.publicClientUrl}/login?error=${encodeURIComponent("Yahoo has not approved Fantasy Sports access for this app yet.")}`,
+        );
+      }
+      throw error;
+    }
+  }
+  if (!tokens.guid) {
+    log.warn("yahoo login returned no guid");
     return c.redirect(`${env.publicClientUrl}/login?error=missing_guid`);
   }
 

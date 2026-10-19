@@ -7,17 +7,19 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { poolSizeOf } from "../draft/board.js";
 import type { StatLine } from "../draft/categories.js";
 import { PlayerIndex } from "../intel/match.js";
 import type { ProjectionRow } from "../projections/blend.js";
+import { LEAGUE } from "./league.js";
 import { SEASONS } from "./seasons.js";
 import { fetchSnapshot, parseAdp, parseProjections, withAttempts, type ArchivedProjection } from "./sources/archive.js";
 import { seasonDays, seasonPlayers, type EspnSeasonPlayer } from "./sources/espn-history.js";
 import type { Actuals, Preseason, Season, Snapshot } from "./types.js";
 
 export const DATA_DIR = new URL("../../data/backtest/", import.meta.url);
-/** Top drafted players checked for an archived projection: 12 teams x 13 rounds x 1.15, the board's pool. */
-const COVERAGE_TOP = 180;
+/** Top drafted players checked for an archived projection: the board's pool. */
+const COVERAGE_TOP = poolSizeOf(LEAGUE.numTeams, LEAGUE.rounds);
 /** FantasyPros spellings that differ from ESPN's in some seasons; the original is tried too. */
 export const NAME_ALIASES: Record<string, string> = {
   "Enes Kanter": "Enes Freedom",

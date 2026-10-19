@@ -72,6 +72,7 @@ describe("judgePair", () => {
       mockModel(
         JSON.stringify({
           verdict: "add_now",
+          play: "injury_fill",
           confidence: 0.82,
           horizon: "both",
           roleChange: true,
@@ -83,6 +84,7 @@ describe("judgePair", () => {
       ),
     );
     assert.equal(verdict.verdict, "add_now");
+    assert.equal(verdict.play, "injury_fill");
     assert.ok(verdict.confidence > 0.8);
   });
 

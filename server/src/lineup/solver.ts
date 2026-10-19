@@ -2,6 +2,11 @@ import type { RosterPlayer } from "../yahoo/types.js";
 
 export const BENCH_SLOTS = new Set(["BN", "IL", "IL+", "IR", "IR+", "NA"]);
 export const INJURY_SLOTS = new Set(["IL", "IL+", "IR", "IR+"]);
+
+/** Players a team drafts: every roster slot except injury slots. */
+export function rosterSizeOf(rosterPositions: { position: string; count: number }[]): number {
+  return rosterPositions.filter((p) => !INJURY_SLOTS.has(p.position)).reduce((sum, p) => sum + p.count, 0);
+}
 const OUT_STATUSES = new Set(["O", "OUT", "INJ", "NA", "SUSP", "IL", "IR"]);
 
 export type LineupPlayer = RosterPlayer & {

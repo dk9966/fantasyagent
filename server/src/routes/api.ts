@@ -12,16 +12,20 @@ import { runTradeScan } from "../jobs/trades.js";
 import { runWaiverScan } from "../jobs/waivers.js";
 import { ensureLocks, lockMap, setLock } from "../locks.js";
 import { rosterWithContext } from "../jobs/context.js";
-import { isLocalTeam, LOCAL_ROSTER_SIZE, openLocalDraft } from "../draft/local.js";
+import { isLocalTeam, openLocalDraft } from "../draft/local.js";
+import { OUR_LEAGUE } from "../league.js";
+import { rosterSizeOf } from "../lineup/solver.js";
 import { draftRoutes } from "./draft.js";
 import { forecastRoutes } from "./forecast.js";
 import { ownedTeam } from "./owned.js";
+import { prepRoutes } from "./prep.js";
 
 export const apiRoutes = new Hono<AppEnv>();
 
 apiRoutes.use("*", requireUser);
 apiRoutes.route("/", draftRoutes);
 apiRoutes.route("/", forecastRoutes);
+apiRoutes.route("/", prepRoutes);
 
 apiRoutes.get("/me", async (c) => {
   const userId = c.get("userId");
@@ -77,8 +81,8 @@ apiRoutes.post("/local-draft", async (c) => {
     .catch(() => ({}) as { numTeams?: number; rosterSize?: number; draftPosition?: number | null; reset?: boolean });
   try {
     const result = await openLocalDraft(c.get("userId"), {
-      numTeams: body.numTeams ?? 12,
-      rosterSize: body.rosterSize ?? LOCAL_ROSTER_SIZE,
+      numTeams: body.numTeams ?? OUR_LEAGUE.numTeams,
+      rosterSize: body.rosterSize ?? rosterSizeOf(OUR_LEAGUE.rosterPositions),
       draftPosition: body.draftPosition ?? null,
       reset: Boolean(body.reset),
     });

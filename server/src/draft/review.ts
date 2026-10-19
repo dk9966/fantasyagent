@@ -2,7 +2,7 @@
 import type { BoardPlayer } from "./board.js";
 import type { Category } from "./categories.js";
 import type { StoredRecommendation } from "./commentary.js";
-import { matchup, teamTotals } from "./matchup.js";
+import { matchup, teamTotals, type Scoring } from "./matchup.js";
 import type { CategoryScores } from "./value.js";
 
 export type TeamProfile = {
@@ -13,8 +13,8 @@ export type TeamProfile = {
   total: number;
   /** Categories where this team ranks in the top third of the league. */
   strong: Category[];
-  /** Our chance of beating this team in a week; null for our own row. */
-  winProb: number | null;
+  /** Our expected share of a week against this team; null for our own row. */
+  winPct: number | null;
 };
 
 export type DraftReview = {
@@ -31,6 +31,7 @@ export function reviewDraft(opts: {
   teamNames: Map<string, string>;
   categories: Category[];
   rosterSize: number;
+  scoring: Scoring;
   recommendations: Map<number, StoredRecommendation["candidates"]>;
 }): DraftReview {
   const byTeam = new Map<string, BoardPlayer[]>();
@@ -53,7 +54,7 @@ export function reviewDraft(opts: {
       scores,
       total: opts.categories.reduce((sum, c) => sum + scores[c], 0),
       strong: [],
-      winProb: isOurs ? null : matchup(ourScores, scores, opts.categories, opts.rosterSize).winProb,
+      winPct: isOurs ? null : matchup(ourScores, scores, opts).winPct,
     };
   });
 

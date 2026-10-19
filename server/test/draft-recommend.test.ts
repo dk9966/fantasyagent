@@ -76,7 +76,7 @@ describe("survivalAt", () => {
     assert.ok(survivalAt(60, 20, 2) > 0.95);
     assert.ok(survivalAt(5, 20, 2) < 0.05);
     assert.ok(Math.abs(survivalAt(20, 20, 2) - 0.5) < 1e-9);
-    assert.equal(survivalAt(null, 20, 2), 0.95);
+    assert.equal(survivalAt(Number.POSITIVE_INFINITY, 20, 2), 0.95);
   });
 });
 
@@ -110,10 +110,10 @@ describe("recommend", () => {
       rosterPositions,
       numTeams: 2,
       rosterSize: 3,
+      scoring: "categories",
       currentPick: 1,
       round: 1,
       remainingPicks: [1, 4, 5],
-      committedBuild: null,
       ...overrides,
     });
   }
@@ -133,7 +133,8 @@ describe("recommend", () => {
     assert.deepEqual(rec.field.rivals.map((r) => r.slot), [2]);
     const rival = rec.field.rivals[0]!;
     assert.equal(rival.players, 1);
-    assert.ok(rival.winProb > 0 && rival.winProb < 1);
+    assert.ok(rival.winPct > 0 && rival.winPct < 1);
+    assert.ok(Math.abs(rival.winPct - rival.expectedCats / 9) < 1e-9, "each-category scoring counts every category");
     assert.ok(rival.ahead.every((c) => !rival.behind.includes(c)));
     assert.equal(rec.field.buildId, rec.builds.find((b) => b.build.id === rec.field.buildId)?.build.id);
   });
@@ -178,17 +179,5 @@ describe("recommend", () => {
     assert.ok(mid.fillsOpenSlot && !brick.fillsOpenSlot);
     assert.ok(brick.score < brick.winRate);
     assert.equal(rec.candidates[0]?.player.playerKey, "mid");
-  });
-
-  it("commits weights to a chosen build", () => {
-    const rec = run({ committedBuild: "punt:FT%" });
-    assert.equal(rec.weights.find((x) => x.buildId === "punt:FT%")?.weight, 1);
-    assert.equal(rec.field.buildId, "punt:FT%");
-    const balanced = run({ committedBuild: "balanced" });
-    const valueOf = (r: typeof rec, key: string) => r.candidates.find((c) => c.player.playerKey === key)!.valueByBuild[0]!.value;
-    assert.ok(valueOf(rec, "brick") > valueOf(balanced, "brick"), "the poor FT shooter gains once FT% is punted");
-    assert.ok(valueOf(rec, "guard") < valueOf(balanced, "guard"), "the good FT shooter loses his edge");
-    const brick = rec.candidates.find((c) => c.player.playerKey === "brick")!;
-    assert.ok(brick.reasons.some((r) => /FT% weakness is free/.test(r)));
   });
 });

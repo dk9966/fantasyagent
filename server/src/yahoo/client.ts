@@ -6,6 +6,7 @@ import {
   parseDraftResults,
   parseLeagueSettings,
   parseLeagueTeams,
+  parseLoginGuid,
   parseNbaTeams,
   parsePlayerStats,
   parseRoster,
@@ -68,14 +69,45 @@ async function tokenRequest(body: URLSearchParams): Promise<YahooTokens> {
     access_token: string;
     refresh_token: string;
     expires_in: number;
+    id_token?: string;
     xoauth_yahoo_guid?: string;
   };
   return {
     accessToken: json.access_token,
     refreshToken: json.refresh_token,
     expiresAt: new Date(Date.now() + json.expires_in * 1000),
-    guid: json.xoauth_yahoo_guid || "",
+    guid: json.xoauth_yahoo_guid || guidFromIdToken(json.id_token),
   };
+}
+
+/** `sub` in the OpenID token is the same Yahoo GUID. The payload came from Yahoo's token endpoint. */
+function guidFromIdToken(idToken: string | undefined): string {
+  const part = idToken?.split(".")[1];
+  if (!part) return "";
+  try {
+    const payload = JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as { sub?: unknown };
+    return typeof payload.sub === "string" ? payload.sub : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Fantasy profile for the access token. Used when the token response has no GUID. */
+export async function loginGuid(accessToken: string): Promise<string> {
+  const res = await fetch(`${API}/users;use_login=1?format=json`, {
+    headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+  });
+  const body = await res.text();
+  if (!res.ok) {
+    const message = yahooErrorMessage(body);
+    log.warn("yahoo profile lookup failed", { status: res.status, message });
+    throw new YahooApiError(res.status, body, message);
+  }
+  try {
+    return parseLoginGuid(JSON.parse(body));
+  } catch {
+    return "";
+  }
 }
 
 export function exchangeCode(code: string): Promise<YahooTokens> {
@@ -140,6 +172,12 @@ export class YahooClient {
     }
   }
 
+  /** Same JSON the public feed returns, authorized as this user. */
+  read(path: string): Promise<unknown> {
+    const normalized = path.startsWith("/") ? path : `/${path}`;
+    return this.request(normalized);
+  }
+
   async listNbaTeams(): Promise<YahooTeamRef[]> {
     const json = await this.request(
       "/users;use_login=1/games;game_codes=nba/leagues/teams",
@@ -201,14 +239,16 @@ export class YahooClient {
       sortDate?: string;
       start?: number;
       count?: number;
+      search?: string;
     },
   ): Promise<AvailablePlayer[]> {
     const count = opts.count ?? 25;
     const start = opts.start ?? 0;
     const sort = opts.sort ?? "PTS";
     const date = opts.sortDate ? `;sort_date=${opts.sortDate}` : "";
+    const search = opts.search ? `;search=${encodeURIComponent(opts.search)}` : "";
     const json = await this.request(
-      `/league/${leagueKey}/players;status=A;sort=${sort};sort_type=${opts.sortType}${date};start=${start};count=${count};out=ownership,percent_owned`,
+      `/league/${leagueKey}/players;status=A${search};sort=${sort};sort_type=${opts.sortType}${date};start=${start};count=${count};out=ownership,percent_owned`,
     );
     return parseAvailablePlayers(json).map((player) => ({
       ...player,

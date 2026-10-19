@@ -4,6 +4,7 @@ import { drafts, teams } from "../db/schema.js";
 import { isLocalTeam } from "../draft/local.js";
 import { hourInNewYork, todayInNewYork } from "../dates.js";
 import { latestForecastDate } from "../forecast/service.js";
+import { followSchedule, liveGamesOn, liveWatchDue } from "../live/watch.js";
 import { log } from "../log.js";
 import { staleProjectionSeasons, teamsNearDraft } from "./draft.js";
 import { drainJobs, enqueueJob } from "./queue.js";
@@ -59,10 +60,15 @@ export async function tick(): Promise<void> {
     }
   }
 
+  await followSchedule(now);
+  if (liveWatchDue(now)) {
+    await enqueueJob({ kind: "live_watch", teamId: null });
+  }
+
   const drafting = await scheduleDraftJobs(now);
   const forecasting = await scheduleForecast(now, hour);
-  // Intel matters once someone has a board or a forecast; each source keeps its own cadence inside the job.
-  if ((drafting || forecasting) && now - lastIntelEnqueue >= INTEL_EVERY_MS) {
+  // Notes and feeds, during games as well as draft and forecast season. Each source keeps its own cadence.
+  if ((drafting || forecasting || liveGamesOn()) && now - lastIntelEnqueue >= INTEL_EVERY_MS) {
     lastIntelEnqueue = now;
     await enqueueJob({ kind: "intel_ingest", teamId: null });
   }

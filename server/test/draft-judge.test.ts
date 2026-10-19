@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MockLanguageModelV4 } from "ai/test";
 import type { BoardPlayer } from "../src/draft/board.ts";
-import { CATEGORIES, type Category } from "../src/draft/categories.ts";
+import { CATEGORIES, EMPTY_LINE, type Category } from "../src/draft/categories.ts";
 import { commentOnPick, writePlan } from "../src/draft/judge.ts";
 import { reviewDraft } from "../src/draft/review.ts";
 import type { CategoryScores } from "../src/draft/value.ts";
@@ -36,6 +36,7 @@ function player(key: string, s: Partial<CategoryScores>): BoardPlayer {
     espnRank: null,
     injuryStatus: null,
     gp: 70,
+    line: EMPTY_LINE,
     scores: { ...zero, ...s },
     availability: 1,
     season: { ...zero, ...s },
@@ -108,6 +109,7 @@ describe("reviewDraft", () => {
       teamNames: new Map([["them", "Rivals"]]),
       categories: cats,
       rosterSize: 2,
+      scoring: "categories",
       recommendations: new Map([
         [1, [{ playerKey: "a", name: "a", score: 3 }]],
         [4, [{ playerKey: "c", name: "c", score: 1 }]],
@@ -119,8 +121,8 @@ describe("reviewDraft", () => {
     assert.deepEqual(review.picks.map((p) => p.followed), [true, false]);
     assert.equal(review.followedRate, 0.5);
     assert.ok(review.teams.find((t) => t.isOurs)?.strong.includes("BLK"));
-    assert.equal(review.teams.find((t) => t.isOurs)?.winProb, null);
-    const vsRivals = review.teams.find((t) => t.teamKey === "them")?.winProb;
+    assert.equal(review.teams.find((t) => t.isOurs)?.winPct, null);
+    const vsRivals = review.teams.find((t) => t.teamKey === "them")?.winPct;
     assert.ok(vsRivals != null && vsRivals > 0 && vsRivals < 1);
   });
 });

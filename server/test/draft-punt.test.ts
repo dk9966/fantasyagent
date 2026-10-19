@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Board, BoardPlayer } from "../src/draft/board.ts";
-import { CATEGORIES, type Category } from "../src/draft/categories.ts";
+import { CATEGORIES, EMPTY_LINE, type Category } from "../src/draft/categories.ts";
 import { openRoom } from "../src/draft/field.ts";
 import { nextPickForSlot, orderFromPicks, pickNumber, picksForSlot, slotFromPicks, slotOfPick } from "../src/draft/order.ts";
-import { buildFit, buildWeights, candidateBuilds, preferenceOrder, temperature, type BuildFit } from "../src/draft/punt.ts";
+import { buildFit, buildWeights, candidateBuilds, preferenceOrder, rosterScore, temperature, type BuildFit } from "../src/draft/punt.ts";
 import type { CategoryScores } from "../src/draft/value.ts";
 
 function scores(partial: Partial<CategoryScores>): CategoryScores {
@@ -22,6 +22,7 @@ function player(key: string, adp: number | null, s: Partial<CategoryScores>, gp 
     espnRank: null,
     injuryStatus: null,
     gp,
+    line: EMPTY_LINE,
     scores: scores(s),
     availability: gp > 0 ? 1 : 0,
     season: gp > 0 ? scores(s) : zero,
@@ -52,7 +53,7 @@ describe("buildFit", () => {
       player("big", 4, { REB: 2, BLK: 2, "FG%": 1, "FT%": -4 }),
     ],
   };
-  const room = openRoom({ board, picks: [], ourPlayerKeys: new Set(), ourSlot: 1, remainingPicks: [1, 4], numTeams: 2, rosterSize: 2, fromPick: 1 });
+  const room = openRoom({ board, picks: [], ourPlayerKeys: new Set(), ourSlot: 1, remainingPicks: [1, 4], numTeams: 2, rosterSize: 2, fromPick: 1, scoring: "categories" });
   const fitOf = (punt: Category[]) => {
     const build = { id: punt.join("+") || "balanced", punt };
     return buildFit(build, room, preferenceOrder(board.players, build, cats), board.players);
@@ -72,6 +73,25 @@ describe("buildFit", () => {
   });
 });
 
+describe("rosterScore", () => {
+  const hole = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => player(`r${i}`, i, { "FG%": -1, PTS: 1 }));
+  const helper = player("helper", 20, { "FG%": 1.2 });
+  const scorer = player("scorer", 21, { "FG%": -0.4, PTS: 2 });
+
+  it("patches the worst kept category with a late pick", () => {
+    assert.ok(rosterScore(helper, hole, new Set(), cats, 15) > rosterScore(scorer, hole, new Set(), cats, 15));
+  });
+
+  it("does not reach for that category early", () => {
+    assert.ok(rosterScore(scorer, hole.slice(0, 4), new Set(), cats, 15) > rosterScore(helper, hole.slice(0, 4), new Set(), cats, 15));
+  });
+
+  it("leaves a punted category alone", () => {
+    const punt = new Set<Category>(["FG%"]);
+    assert.ok(rosterScore(scorer, hole, punt, cats, 15) > rosterScore(helper, hole, punt, cats, 15));
+  });
+});
+
 describe("buildWeights", () => {
   const fits: BuildFit[] = [
     { build: { id: "a", punt: [] }, fit: 0.6, anchors: [] },
@@ -79,18 +99,16 @@ describe("buildWeights", () => {
   ];
 
   it("hedges early and commits late", () => {
-    const early = buildWeights(fits, 1, null);
-    const late = buildWeights(fits, 10, null);
+    const early = buildWeights(fits, 1, 1);
+    const late = buildWeights(fits, 10, 1);
     assert.ok(temperature(1) > temperature(10));
     assert.ok(early.get("a")! < late.get("a")!);
     assert.ok(late.get("a")! > 0.99);
     assert.ok(Math.abs(early.get("a")! + early.get("b")! - 1) < 1e-9);
   });
 
-  it("honours a committed build", () => {
-    const w = buildWeights(fits, 1, "b");
-    assert.equal(w.get("b"), 1);
-    assert.equal(w.get("a"), 0);
+  it("hedges more when one-win scoring magnifies small category edges", () => {
+    assert.ok(buildWeights(fits, 1, 2.46).get("a")! < buildWeights(fits, 1, 1).get("a")!);
   });
 });
 

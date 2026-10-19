@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Board, BoardPlayer } from "../src/draft/board.ts";
-import { CATEGORIES, type Category } from "../src/draft/categories.ts";
-import { inferLeans, openRoom, outlook, playOut, type Seats } from "../src/draft/field.ts";
-import { categorySpread, matchup, normalCdf, teamTotals } from "../src/draft/matchup.ts";
+import { CATEGORIES, EMPTY_LINE, type Category } from "../src/draft/categories.ts";
+import { expectedPick, inferLeans, openRoom, outlook, playOut, rankTilt, type Seats } from "../src/draft/field.ts";
+import { categorySpread, leverage, matchup, normalCdf, scoringOf, teamTotals } from "../src/draft/matchup.ts";
 import type { CategoryScores } from "../src/draft/value.ts";
 
 const cats: Category[] = [...CATEGORIES];
@@ -12,6 +12,8 @@ const zero = Object.fromEntries(cats.map((c) => [c, 0])) as CategoryScores;
 function scores(partial: Partial<CategoryScores>): CategoryScores {
   return { ...zero, ...partial };
 }
+
+const week = { categories: cats, rosterSize: 13, scoring: "week" as const };
 
 function player(key: string, adp: number, s: Partial<CategoryScores>, gp = 70): BoardPlayer {
   return {
@@ -24,6 +26,7 @@ function player(key: string, adp: number, s: Partial<CategoryScores>, gp = 70): 
     espnRank: null,
     injuryStatus: null,
     gp,
+    line: EMPTY_LINE,
     scores: scores(s),
     availability: gp > 0 ? 1 : 0,
     season: gp > 0 ? scores(s) : zero,
@@ -51,7 +54,7 @@ describe("categorySpread", () => {
 
 describe("matchup", () => {
   it("is a coin flip between equal teams", () => {
-    const m = matchup(zero, zero, cats, 13);
+    const m = matchup(zero, zero, week);
     assert.ok(Math.abs(m.winProb - 0.5) < 1e-6);
     assert.ok(Math.abs(m.expectedCats - 4.5) < 1e-6);
   });
@@ -59,20 +62,45 @@ describe("matchup", () => {
   it("needs a majority: five dominant categories win a 9-cat week, four do not", () => {
     const five = scores({ PTS: 50, REB: 50, AST: 50, STL: 50, BLK: 50 });
     const four = scores({ PTS: 50, REB: 50, AST: 50, STL: 50, "3PM": -50, "FG%": -50, "FT%": -50, BLK: -50, TO: -50 });
-    assert.ok(matchup(five, zero, cats, 13).winProb > 0.95);
-    assert.ok(matchup(four, zero, cats, 13).winProb < 0.01);
+    assert.ok(matchup(five, zero, week).winProb > 0.95);
+    assert.ok(matchup(four, zero, week).winProb < 0.01);
   });
 
   it("counts a 4-4 split as half a win in 8-cat leagues", () => {
     const eight = cats.filter((c) => c !== "TO");
     const split = scores({ PTS: 50, REB: 50, AST: 50, STL: 50, BLK: -50, "3PM": -50, "FG%": -50, "FT%": -50 });
-    assert.ok(Math.abs(matchup(split, zero, eight, 13).winProb - 0.5) < 1e-6);
+    assert.ok(Math.abs(matchup(split, zero, { ...week, categories: eight }).winProb - 0.5) < 1e-6);
+  });
+
+  it("counts every category under each-category scoring", () => {
+    const five = scores({ PTS: 50, REB: 50, AST: 50, STL: 50, BLK: 50 });
+    const m = matchup(five, zero, { ...week, scoring: "categories" });
+    assert.ok(Math.abs(m.winPct - m.expectedCats / 9) < 1e-12);
+    assert.ok(m.winPct > 0.7 && m.winPct < 0.8, "five sure wins and four coin flips is about 7 of 9");
+    assert.equal(matchup(five, zero, week).winPct, matchup(five, zero, week).winProb);
   });
 
   it("totals a roster from season scores, so missed games count against it", () => {
     const fragile = { ...player("b", 2, { PTS: 2 }), availability: 0.5, season: scores({ PTS: 0.5 }) };
     const totals = teamTotals([player("a", 1, { PTS: 2 }), fragile]);
     assert.equal(totals.PTS, 2.5);
+  });
+});
+
+describe("scoring", () => {
+  it("reads Yahoo's one-win type and defaults to each-category", () => {
+    assert.equal(scoringOf("headone"), "week");
+    assert.equal(scoringOf("head"), "categories");
+  });
+
+  it("magnifies an even edge by the slope of the majority rule under one-win", () => {
+    assert.equal(leverage("categories", 9), 1);
+    assert.ok(Math.abs(leverage("week", 9) - (9 * 70) / 256) < 1e-12);
+    assert.ok(Math.abs(leverage("week", 8) - (8 * 35) / 128) < 1e-12);
+    const edge = scores(Object.fromEntries(cats.map((c) => [c, 0.01])));
+    const lift = matchup(edge, zero, week).winProb - 0.5;
+    const perCat = matchup(edge, zero, { ...week, scoring: "categories" }).winPct - 0.5;
+    assert.ok(Math.abs(lift / perCat - leverage("week", 9)) < 0.01);
   });
 });
 
@@ -94,6 +122,32 @@ describe("inferLeans", () => {
   });
 });
 
+describe("rankTilt", () => {
+  const ranked = (key: string, adp: number, yahooRank: number) => ({ ...player(key, adp, {}), yahooRank });
+  const players = Array.from({ length: 24 }, (_, i) => ranked(`p${i}`, i + 1, i % 2 ? i - 2 : i + 4));
+  const board = boardOf(players);
+  const at = (pick: (p: BoardPlayer) => number) => players.map((p) => ({ pick: pick(p), player: p }));
+
+  it("stays on ADP with no evidence, and when the room drafts to ADP", () => {
+    assert.equal(rankTilt([], board, 24), 0);
+    assert.equal(rankTilt(at((p) => p.adp!), board, 24), 0);
+  });
+
+  it("moves toward Yahoo's rank as rank-following picks pile up", () => {
+    const few = rankTilt(at((p) => p.yahooRank!).slice(0, 6), board, 24);
+    const many = rankTilt(at((p) => p.yahooRank!), board, 24);
+    assert.ok(few > 0 && few < many && many < 1);
+    assert.ok(many > 0.4, "a full room of rank-following picks outweighs a two-round prior");
+  });
+
+  it("places players between ADP and rank by the tilt", () => {
+    const p = ranked("x", 10, 20);
+    assert.equal(expectedPick(p, 0), 10);
+    assert.equal(expectedPick(p, 0.5), 15);
+    assert.equal(expectedPick({ ...p, adp: null }, 0.5), 20);
+  });
+});
+
 describe("playOut", () => {
   const players = [
     player("a", 1, { PTS: 1 }),
@@ -103,7 +157,7 @@ describe("playOut", () => {
     player("out", 5, { PTS: 5 }, 0),
   ];
   const board = boardOf(players);
-  const room = openRoom({ board, picks: [], ourPlayerKeys: new Set(), ourSlot: 2, remainingPicks: [2, 3], numTeams: 2, rosterSize: 2, fromPick: 1 });
+  const room = openRoom({ board, picks: [], ourPlayerKeys: new Set(), ourSlot: 2, remainingPicks: [2, 3], numTeams: 2, rosterSize: 2, fromPick: 1, scoring: "categories" });
 
   it("has the room draft healthy players in ADP order and us by our own order", () => {
     const { seats, picks } = playOut(room, [players[3]!, players[2]!]);
@@ -139,6 +193,7 @@ describe("playOut", () => {
       numTeams: 2,
       rosterSize: 4,
       fromPick: 7,
+      scoring: "categories",
     });
     assert.ok(leaning.leans.get(1)!.has("FT%"));
     // We pass at pick 7, so slot 1 picks 8th with the shooter still ahead of the brick on ADP.

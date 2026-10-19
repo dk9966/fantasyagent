@@ -1,7 +1,23 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
+import { createXai } from "@ai-sdk/xai";
 import type { LanguageModel } from "ai";
 import { env } from "../env.js";
+
+/** The xAI provider, or null without XAI_API_KEY. Its tools (X search) only exist on this provider. */
+export function xaiProvider() {
+  return env.xaiApiKey ? createXai({ apiKey: env.xaiApiKey }) : null;
+}
+
+/**
+ * Grok, when XAI_API_KEY is set. Add/drop decisions use it so the same model
+ * that reads the injury reports also picks the move. Falls back to LLM_MODEL.
+ */
+export function waiverModel(): LanguageModel | null {
+  const xai = xaiProvider();
+  if (xai) return xai(env.liveModel);
+  return resolveModel();
+}
 
 /**
  * Turn "provider/model-id" into an AI SDK language model.
@@ -21,7 +37,12 @@ export function resolveModel(spec: string = env.llmModel): LanguageModel | null 
     case "openai":
       if (!env.openaiApiKey) throw new Error("OPENAI_API_KEY is required for openai/* models");
       return createOpenAI({ apiKey: env.openaiApiKey })(modelId);
+    case "xai": {
+      const xai = xaiProvider();
+      if (!xai) throw new Error("XAI_API_KEY is required for xai/* models");
+      return xai(modelId);
+    }
     default:
-      throw new Error(`Unsupported LLM provider "${provider}". Use anthropic or openai.`);
+      throw new Error(`Unsupported LLM provider "${provider}". Use anthropic, openai, or xai.`);
   }
 }

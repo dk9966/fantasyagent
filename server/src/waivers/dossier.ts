@@ -78,6 +78,18 @@ export type PlayerDossier = {
   usableGames: number;
 };
 
+/** What a live game showed and what X said about it, for a player the live watcher pointed at. */
+export type LiveNote = {
+  event: string;
+  finding: string;
+  cause: string;
+  lasting: boolean;
+  confidence: number;
+  sources: string[];
+  /** Who in the league owns the players involved. Null for finds that did not come from a league board. */
+  context: string | null;
+};
+
 export type PairDossier = {
   league: {
     scoringType: string;
@@ -97,6 +109,7 @@ export type PairDossier = {
   gain: { weekGainPoints: number; weekGainGames: number; rosGain: number; categoryGain: number | null };
   budget: BudgetDecision;
   teamNeeds: string[];
+  live: LiveNote | null;
 };
 
 export type DossierContext = {
@@ -303,6 +316,7 @@ export async function buildPlayerDossier(
   ctx: DossierContext,
   player: RosterPlayer,
   days: DaySlot[] = ctx.days,
+  confirmedRole = false,
 ): Promise<PlayerDossier> {
   const team = normalizeAbbr(player.editorialTeamAbbr);
   const windows = ctx.windows.get(player.playerKey) ?? {};
@@ -337,6 +351,7 @@ export async function buildPlayerDossier(
     recentMinutes,
     seasonMinutes,
     teammateOutAtPosition: mates.some((m) => positionsOverlap(m.position, player.eligiblePositions)),
+    confirmedRole,
   });
 
   return {
@@ -384,10 +399,11 @@ export async function buildPairDossier(
   ctx: DossierContext,
   add: RosterPlayer,
   drop: LineupPlayer,
+  live: LiveNote | null = null,
 ): Promise<PairDossier> {
   const days = daysWithout(ctx, drop.playerKey);
   const [addD, dropD] = await Promise.all([
-    buildPlayerDossier(ctx, add, days),
+    buildPlayerDossier(ctx, add, days, live?.lasting === true),
     buildPlayerDossier(ctx, drop, days),
   ]);
 
@@ -435,5 +451,6 @@ export async function buildPairDossier(
     gain: { ...gain, categoryGain: catGain },
     budget,
     teamNeeds: teamNeeds(ctx),
+    live,
   };
 }

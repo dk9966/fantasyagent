@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { draftPicks, drafts, teams } from "../db/schema.js";
+import { OUR_LEAGUE } from "../league.js";
 import { loadProjections, refreshEspnProjections } from "../projections/refresh.js";
 import type { LeagueSettings } from "../yahoo/types.js";
 
@@ -17,43 +18,26 @@ export function localTeamKey(userId: string): string {
   return `local.${userId}`;
 }
 
-/** Standard 9-cat roster: 10 starters and 3 bench. Injury slots are not drafted. */
-export const LOCAL_ROSTER_POSITIONS: { position: string; count: number }[] = [
-  { position: "PG", count: 1 },
-  { position: "SG", count: 1 },
-  { position: "G", count: 1 },
-  { position: "SF", count: 1 },
-  { position: "PF", count: 1 },
-  { position: "F", count: 1 },
-  { position: "C", count: 2 },
-  { position: "Util", count: 2 },
-  { position: "BN", count: 3 },
-];
-
-export const LOCAL_ROSTER_SIZE = LOCAL_ROSTER_POSITIONS.reduce((sum, slot) => sum + slot.count, 0);
-
-const NINE_CAT = ["FG%", "FT%", "3PM", "PTS", "REB", "AST", "STL", "BLK", "TO"];
-
-export function localSettings(numTeams: number): LeagueSettings {
+export function localSettings(numTeams = OUR_LEAGUE.numTeams): LeagueSettings {
   return {
     leagueKey: LOCAL_LEAGUE_KEY,
-    name: "Local draft",
+    name: OUR_LEAGUE.name,
     editKey: "",
-    scoringType: "head",
+    scoringType: OUR_LEAGUE.scoringType,
     usesFaab: false,
     waiverType: "",
-    rosterPositions: LOCAL_ROSTER_POSITIONS,
-    maxWeeklyAdds: null,
-    statCategories: NINE_CAT.map((name) => ({ statId: name, name, displayName: name })),
+    rosterPositions: OUR_LEAGUE.rosterPositions,
+    maxWeeklyAdds: OUR_LEAGUE.maxWeeklyAdds,
+    statCategories: OUR_LEAGUE.categories.map((name) => ({ statId: name, name, displayName: name })),
     statModifiers: {},
-    tradeEndDate: null,
+    tradeEndDate: OUR_LEAGUE.tradeEndDate,
     endDate: null,
     numTeams,
     draftStatus: "draft",
     draftType: "snake",
     isAuctionDraft: false,
-    draftTime: null,
-    draftPickSeconds: null,
+    draftTime: OUR_LEAGUE.draftTime,
+    draftPickSeconds: OUR_LEAGUE.draftPickSeconds,
   };
 }
 
@@ -96,7 +80,7 @@ export async function openLocalDraft(
         teamKey,
         leagueKey: LOCAL_LEAGUE_KEY,
         name: "My team",
-        leagueName: "Local draft",
+        leagueName: OUR_LEAGUE.name,
         season: LOCAL_SEASON,
         sport: "nba",
         autoLineup: false,
@@ -133,8 +117,9 @@ export async function openLocalDraft(
         draftPosition: opts.draftPosition,
         numTeams: opts.numTeams,
         rosterSize: opts.rosterSize,
-        committedBuild: null,
         lastSyncAt: null,
+        roomLeagueId: null,
+        roomTeamId: null,
         updatedAt: new Date(),
       })
       .where(eq(drafts.id, draft.id));

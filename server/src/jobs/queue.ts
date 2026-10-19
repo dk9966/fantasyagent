@@ -4,6 +4,7 @@ import { jobs } from "../db/schema.js";
 import { log } from "../log.js";
 import { refreshForecasts } from "../forecast/service.js";
 import { runIntelIngest } from "../intel/ingest.js";
+import { runLiveWatch } from "../live/watch.js";
 import { runDraftSync, runProjectionsRefresh } from "./draft.js";
 import { runLineupJob } from "./lineup.js";
 import { runOutcomeBackfill } from "./outcomes.js";
@@ -20,7 +21,8 @@ export type JobKind =
   | "projections_refresh"
   | "draft_sync"
   | "intel_ingest"
-  | "forecast_refresh";
+  | "forecast_refresh"
+  | "live_watch";
 
 export async function enqueueJob(opts: {
   kind: JobKind;
@@ -129,6 +131,9 @@ export async function processOneJob(): Promise<boolean> {
         break;
       case "forecast_refresh":
         await refreshForecasts();
+        break;
+      case "live_watch":
+        await runLiveWatch();
         break;
       default:
         throw new Error(`Unknown job kind ${job.kind}`);

@@ -5,6 +5,7 @@
  */
 import { EMPTY_LINE, rate, type Category, type StatLine } from "../draft/categories.js";
 import { BENCH_SLOTS, solveLineup, type LineupPlayer } from "../lineup/solver.js";
+import { normalizeAbbr } from "../nba/schedule.js";
 import { ROSTER_POSITIONS } from "./league.js";
 import { shuffle, type Rng } from "./rng.js";
 import type { Actuals } from "./types.js";
@@ -159,4 +160,78 @@ export function playSeason(opts: {
     }
   });
   return standings(records, opts.rng);
+}
+
+export type PlayoffMatch = { higher: number; lower: number; winner: number };
+
+export type PlayoffResult = {
+  champion: number;
+  /** Playoff rounds won by slot. A slot that missed the bracket is absent. */
+  wins: Map<number, number>;
+  rounds: PlayoffMatch[][];
+};
+
+/**
+ * Eight-team bracket, one week a round. The remaining teams are reseeded, and
+ * the week goes to whoever wins more categories. An even split goes to the
+ * higher seed.
+ */
+export function playPlayoffs(opts: {
+  table: TeamResult[];
+  weeks: Week[];
+  rosters: SimPlayer[][];
+  games: Actuals["games"];
+  categories: readonly Category[];
+  teams: number;
+}): PlayoffResult {
+  let field = opts.table.filter((t) => t.place <= opts.teams);
+  const wins = new Map(field.map((t) => [t.slot, 0]));
+  const rounds: PlayoffMatch[][] = [];
+  for (const week of opts.weeks) {
+    field = [...field].sort((a, b) => a.place - b.place);
+    const totals = new Map(field.map((t) => [t.slot, weekTotals(week, opts.rosters[t.slot - 1]!, opts.games)]));
+    const next: TeamResult[] = [];
+    const round: PlayoffMatch[] = [];
+    for (let i = 0; i < field.length / 2; i += 1) {
+      const higher = field[i]!;
+      const lower = field[field.length - 1 - i]!;
+      const result = scoreMatchup(totals.get(higher.slot)!, totals.get(lower.slot)!, opts.categories);
+      let higherWins = 0;
+      let lowerWins = 0;
+      for (const cat of opts.categories) {
+        if (result[cat] === "W") higherWins += 1;
+        else if (result[cat] === "L") lowerWins += 1;
+      }
+      const winner = higherWins >= lowerWins ? higher : lower;
+      wins.set(winner.slot, (wins.get(winner.slot) ?? 0) + 1);
+      round.push({ higher: higher.slot, lower: lower.slot, winner: winner.slot });
+      next.push(winner);
+    }
+    rounds.push(round);
+    field = next;
+  }
+  return { champion: field[0]!.slot, wins, rounds };
+}
+
+/**
+ * Games each NBA team plays across the given weeks, counted from box scores.
+ * The schedule itself is known before the season; a game shows up whenever
+ * anyone on the team logged one.
+ */
+export function playoffGamesByTeam(games: Actuals["games"], weeks: Week[], teamOf: ReadonlyMap<string, string>): Map<string, number> {
+  const seen = new Map<string, Set<number>>();
+  for (const week of weeks) {
+    for (const period of week) {
+      for (const [key, byPeriod] of Object.entries(games)) {
+        if (byPeriod[period] == null) continue;
+        const team = teamOf.get(key);
+        if (!team) continue;
+        const abbr = normalizeAbbr(team);
+        const periods = seen.get(abbr) ?? new Set<number>();
+        periods.add(period);
+        seen.set(abbr, periods);
+      }
+    }
+  }
+  return new Map([...seen].map(([team, periods]) => [team, periods.size]));
 }

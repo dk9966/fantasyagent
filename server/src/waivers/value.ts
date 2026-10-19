@@ -14,6 +14,8 @@ export type ProjectionInput = {
   recentMinutes: number | null;
   seasonMinutes: number | null;
   teammateOutAtPosition: boolean;
+  /** A reported role change, such as the starter ahead of him ruled out tonight, counts before the minutes show it. */
+  confirmedRole?: boolean;
 };
 
 export type Projection = {
@@ -41,7 +43,9 @@ export function projectPerGame(input: ProjectionInput): Projection {
     input.recentMinutes != null && input.seasonMinutes != null && input.seasonMinutes > 0
       ? input.recentMinutes / input.seasonMinutes - 1
       : null;
-  const roleChange = minutesTrend != null && minutesTrend >= ROLE_MINUTES_JUMP && input.teammateOutAtPosition;
+  const roleChange =
+    input.confirmedRole === true ||
+    (minutesTrend != null && minutesTrend >= ROLE_MINUTES_JUMP && input.teammateOutAtPosition);
 
   return {
     perGame: roleChange ? base * ROLE_BUMP : base,

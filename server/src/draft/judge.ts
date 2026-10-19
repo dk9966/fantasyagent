@@ -45,9 +45,9 @@ export const planSchema = z.object({
 });
 export type DraftPlan = z.infer<typeof planSchema>;
 
-const LEAGUE_RULES = `League: 9-category head-to-head, each category is its own weekly win (FG%, FT%, 3PM, PTS, REB, AST, STL, BLK, TO where fewer turnovers win). Snake draft on Yahoo.
+const LEAGUE_RULES = `League: 9-category head-to-head (FG%, FT%, 3PM, PTS, REB, AST, STL, BLK, TO where fewer turnovers win). Snake draft on Yahoo.
 Values are G-scores: standardized per-category contributions versus the draftable pool, discounted for weekly volatility. Positive is good in every category (TO is already flipped). "Punt X" means we concede category X and only count the rest.
-The rest of the draft is forecast: other teams pick near ADP and lean toward the punts their picks show. A candidate's winRate and a build's fit are our projected chance of winning a week against the average rival once the draft is played out that way. A week is won by taking a majority of categories, so the goal is to be favored in at least five categories against every rival. The field lists each rival's leans and the categories we are ahead or behind in against them.`;
+The rest of the draft is forecast: other teams pick near ADP and lean toward the punts their picks show. A candidate's winRate is our projected category winning percentage against the average rival once the draft is played out. In this league the regular season counts every category toward seeding, and the top 8 make the playoffs. Playoff weeks are won by taking more categories than the other team, a tie goes to the higher seed, and the bracket reseeds. field.playoff.titleOdds, and a build's titleOdds, are the chance of winning the title: the chance of finishing top 8, times the chance of winning a playoff week against the other playoff teams, to the third power. A build's fit ranks that against just making the bracket, and making it is half the decision, so a punt is only ahead when the team is still safely in. A category the build is not punting should stay competitive. The field lists each rival's leans and the categories we are ahead or behind in against them.`;
 
 const COMMENT_SYSTEM = `You are a fantasy basketball analyst sitting next to a manager during a live draft.
 ${LEAGUE_RULES}
@@ -122,6 +122,7 @@ export function buildInput(fit: BuildFit, weight: number) {
     label: buildLabel(fit.build),
     weight: Number(weight.toFixed(2)),
     fit: Number(fit.fit.toFixed(3)),
+    titleOdds: fit.titleOdds == null ? null : Number(fit.titleOdds.toFixed(3)),
     anchorsOnBoard: fit.anchors.map((a) => a.name),
   };
 }
@@ -129,11 +130,20 @@ export function buildInput(fit: BuildFit, weight: number) {
 export function fieldInput(field: Field) {
   return {
     build: field.buildId,
+    scoring: field.scoring,
     winRate: Number(field.winRate.toFixed(3)),
+    playoff: field.playoff
+      ? {
+          qualify: Number(field.playoff.qualify.toFixed(3)),
+          weekWin: Number(field.playoff.weekWin.toFixed(3)),
+          titleOdds: Number(field.playoff.titleOdds.toFixed(3)),
+        }
+      : null,
     rivals: field.rivals.map((r) => ({
       slot: r.slot,
       leans: r.leans,
-      winProb: Number(r.winProb.toFixed(2)),
+      winPct: Number(r.winPct.toFixed(2)),
+      expectedCats: Number(r.expectedCats.toFixed(1)),
       ahead: r.ahead,
       behind: r.behind,
     })),

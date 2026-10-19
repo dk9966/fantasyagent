@@ -42,6 +42,15 @@ export function collectionItems(node: unknown): unknown[] {
     .map(([, value]) => value);
 }
 
+/** GUID from `users;use_login=1`. Yahoo no longer puts it on the OAuth token. */
+export function parseLoginGuid(json: unknown): string {
+  const content = isRecord(json) ? json.fantasy_content : json;
+  const users = isRecord(content) ? content.users : undefined;
+  const first = collectionItems(users)[0];
+  const user = flattenYahoo(unwrapNamed(first, "user"));
+  return text(user.guid);
+}
+
 export function text(value: unknown): string {
   if (value == null) return "";
   if (typeof value === "string" || typeof value === "number") return String(value);

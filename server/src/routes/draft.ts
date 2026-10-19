@@ -1,8 +1,7 @@
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { yahooForUser } from "../auth/yahoo-client.js";
+import { YahooNotConnectedError, yahooForUser } from "../auth/yahoo-client.js";
 import type { AppEnv } from "../auth/session.js";
-import { audit } from "../audit.js";
 import { db } from "../db/index.js";
 import { drafts } from "../db/schema.js";
 import { isLocalTeam, localSettings } from "../draft/local.js";
@@ -10,11 +9,11 @@ import {
   clearPicks,
   draftState,
   ensureDraft,
+  followRoom,
   loadPicks,
   markPick,
-  practiceUntilOurTurn,
-  projectedBoard,
   undoLastPick,
+  unlinkRoom,
   updateDraft,
   type Team,
 } from "../draft/service.js";
@@ -29,12 +28,23 @@ export const draftRoutes = new Hono<AppEnv>();
 
 type Ctx = { team: Team; yahoo: YahooClient | null; settings: LeagueSettings };
 
+/** The account that can read a private room. A local board has no league client, but the user may still be signed in to Yahoo. */
+async function roomAuth(userId: string, leagueYahoo: YahooClient | null): Promise<YahooClient | null> {
+  if (leagueYahoo) return leagueYahoo;
+  try {
+    return await yahooForUser(userId);
+  } catch (error) {
+    if (error instanceof YahooNotConnectedError) return null;
+    throw error;
+  }
+}
+
 async function context(userId: string, teamId: string): Promise<Ctx | null> {
   const team = await ownedTeam(userId, teamId);
   if (!team) return null;
   if (isLocalTeam(team)) {
     const draft = await db.select().from(drafts).where(eq(drafts.teamId, team.id)).then((rows) => rows[0]);
-    return { team, yahoo: null, settings: localSettings(draft?.numTeams ?? 12) };
+    return { team, yahoo: null, settings: localSettings(draft?.numTeams) };
   }
   const yahoo = await yahooForUser(team.userId);
   const settings = await yahoo.leagueSettings(team.leagueKey);
@@ -44,10 +54,17 @@ async function context(userId: string, teamId: string): Promise<Ctx | null> {
 draftRoutes.get("/teams/:id/draft", async (c) => {
   const ctx = await context(c.get("userId"), c.req.param("id"));
   if (!ctx) return c.json({ error: "not found" }, 404);
-  const state = await draftState(ctx.team, ctx.yahoo, ctx.settings, {
-    limit: c.req.query("full") ? Number.POSITIVE_INFINITY : 12,
-  });
-  return c.json(state);
+  try {
+    const state = await draftState(ctx.team, ctx.yahoo, ctx.settings, {
+      limit: c.req.query("full") ? Number.POSITIVE_INFINITY : 12,
+      poll: c.req.query("poll") === "1",
+      roomAuth: await roomAuth(c.get("userId"), ctx.yahoo),
+    });
+    return c.json(state);
+  } catch (error) {
+    if (c.req.query("poll") !== "1") throw error;
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+  }
 });
 
 draftRoutes.post("/teams/:id/draft/refresh", async (c) => {
@@ -69,14 +86,22 @@ draftRoutes.patch("/teams/:id/draft", async (c) => {
   const draft = await ensureDraft(ctx.team, ctx.yahoo, ctx.settings);
   const body = await c.req.json<{
     draftPosition?: number | null;
-    committedBuild?: string | null;
     numTeams?: number;
     rosterSize?: number;
   }>();
   const patch: Parameters<typeof updateDraft>[1] = {};
+  const changingSetup = "numTeams" in body || "rosterSize" in body || "draftPosition" in body;
+  if (changingSetup && draft.roomLeagueId) {
+    return c.json({ error: "The room sets teams, rounds, and your slot. Stop following to change them." }, 400);
+  }
+  const started = changingSetup && (await loadPicks(draft.id)).length > 0;
+  if (started && ("numTeams" in body || "rosterSize" in body)) {
+    return c.json({ error: "League size is locked once the draft has picks" }, 400);
+  }
+  if (started && "draftPosition" in body) {
+    return c.json({ error: "Your slot is locked once the draft has picks" }, 400);
+  }
   if ("numTeams" in body || "rosterSize" in body) {
-    const picks = await loadPicks(draft.id);
-    if (picks.length) return c.json({ error: "League size is locked once the draft has picks" }, 400);
     if ("numTeams" in body) {
       const numTeams = body.numTeams;
       if (numTeams == null || !Number.isInteger(numTeams) || numTeams < 4 || numTeams > 20) {
@@ -101,9 +126,31 @@ draftRoutes.patch("/teams/:id/draft", async (c) => {
     }
     patch.draftPosition = slot ?? null;
   }
-  if ("committedBuild" in body) patch.committedBuild = body.committedBuild ?? null;
   const updated = await updateDraft(draft.id, patch);
   return c.json({ draft: updated });
+});
+
+/** Follow a Yahoo draft room. The link's team is your seat; filled picks land on the board. */
+draftRoutes.post("/teams/:id/draft/room", async (c) => {
+  const ctx = await context(c.get("userId"), c.req.param("id"));
+  if (!ctx) return c.json({ error: "not found" }, 404);
+  if (!isLocalTeam(ctx.team)) return c.json({ error: "This board already follows a Yahoo league." }, 400);
+  const body = await c.req.json<{ url?: string }>().catch(() => ({}) as { url?: string });
+  const draft = await ensureDraft(ctx.team, ctx.yahoo, ctx.settings);
+  try {
+    return c.json(await followRoom(draft, ctx.team, body.url ?? "", await roomAuth(c.get("userId"), ctx.yahoo)));
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+  }
+});
+
+/** Keep the picks, stop polling the room. */
+draftRoutes.delete("/teams/:id/draft/room", async (c) => {
+  const ctx = await context(c.get("userId"), c.req.param("id"));
+  if (!ctx) return c.json({ error: "not found" }, 404);
+  const draft = await ensureDraft(ctx.team, ctx.yahoo, ctx.settings);
+  await unlinkRoom(draft);
+  return c.json({ ok: true });
 });
 
 draftRoutes.post("/teams/:id/draft/picks", async (c) => {
@@ -112,19 +159,14 @@ draftRoutes.post("/teams/:id/draft/picks", async (c) => {
   const draft = await ensureDraft(ctx.team, ctx.yahoo, ctx.settings);
   const body = await c.req.json<{ playerKey: string; teamKey?: string }>();
   if (!body.playerKey) return c.json({ error: "playerKey required" }, 400);
-  const practice = draft.mode === "practice";
   try {
     await markPick(draft, ctx.team, {
       playerKey: body.playerKey,
       teamKey: body.teamKey,
-      source: practice ? "practice" : "manual",
+      source: "manual",
     });
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
-  }
-  if (practice) {
-    const board = await projectedBoard(ctx.team, ctx.yahoo, ctx.settings, draft);
-    await practiceUntilOurTurn(draft, ctx.team, board);
   }
   return c.json({ ok: true });
 });
@@ -134,20 +176,6 @@ draftRoutes.post("/teams/:id/draft/picks/undo", async (c) => {
   if (!ctx) return c.json({ error: "not found" }, 404);
   const draft = await ensureDraft(ctx.team, ctx.yahoo, ctx.settings);
   await undoLastPick(draft);
-  return c.json({ ok: true });
-});
-
-/** Start a practice draft: our slot must be known so the simulator knows when to stop. */
-draftRoutes.post("/teams/:id/draft/practice", async (c) => {
-  const ctx = await context(c.get("userId"), c.req.param("id"));
-  if (!ctx) return c.json({ error: "not found" }, 404);
-  let draft = await ensureDraft(ctx.team, ctx.yahoo, ctx.settings);
-  if (draft.draftPosition == null) return c.json({ error: "Set your draft slot first" }, 400);
-  await clearPicks(draft);
-  draft = await updateDraft(draft.id, { mode: "practice", status: "live" });
-  const board = await projectedBoard(ctx.team, ctx.yahoo, ctx.settings, draft);
-  await practiceUntilOurTurn(draft, ctx.team, board);
-  await audit({ teamId: ctx.team.id, userId: ctx.team.userId, action: "draft.practice_started", detail: { slot: draft.draftPosition } });
   return c.json({ ok: true });
 });
 
@@ -178,7 +206,7 @@ draftRoutes.post("/intel/run", async (c) => {
   return c.json(await runIntelIngest());
 });
 
-/** Leave practice: drop simulated picks and go back to following Yahoo. */
+/** Drop every pick and start the board over. A Yahoo league goes back to following Yahoo. */
 draftRoutes.post("/teams/:id/draft/reset", async (c) => {
   const ctx = await context(c.get("userId"), c.req.param("id"));
   if (!ctx) return c.json({ error: "not found" }, 404);
@@ -189,7 +217,8 @@ draftRoutes.post("/teams/:id/draft/reset", async (c) => {
     mode: local ? "manual" : "yahoo",
     status: local ? "live" : "prep",
     lastSyncAt: null,
-    committedBuild: null,
+    roomLeagueId: null,
+    roomTeamId: null,
   });
   return c.json({ ok: true });
 });

@@ -1,5 +1,6 @@
 type Verdict = {
   verdict: string;
+  play?: string;
   confidence: number;
   horizon: string;
   roleChange: boolean;
@@ -21,6 +22,12 @@ type Evidence = {
   };
   drop?: { usableGames?: number; projection?: { perGame: number } };
   league?: { addsRemaining: number | null; maxWeeklyAdds: number | null; isPointsLeague: boolean };
+};
+
+const PLAY_LABEL: Record<string, string> = {
+  long_term: "long-term add",
+  stream: "stream",
+  injury_fill: "injury replacement",
 };
 
 function pct(value: number): string {
@@ -46,7 +53,8 @@ export function ProposalEvidence({ evidence, compact = false }: { evidence: Reco
       <ul className="evidence__facts">
         {e.verdict ? (
           <li className="evidence__fact">
-            Model: <strong>{e.verdict.verdict.replace("_", " ")}</strong> at {pct(e.verdict.confidence)}
+            Model: <strong>{e.verdict.verdict.replaceAll("_", " ")}</strong> at {pct(e.verdict.confidence)}
+            {e.verdict.play && PLAY_LABEL[e.verdict.play] ? ` · ${PLAY_LABEL[e.verdict.play]}` : ""}
             {e.verdict.roleChange ? " · role change" : ""}
           </li>
         ) : null}

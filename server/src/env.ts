@@ -43,6 +43,13 @@ export const env = {
   llmModelSmall: optional("LLM_MODEL_SMALL", "") || optional("LLM_MODEL", ""),
   anthropicApiKey: optional("ANTHROPIC_API_KEY", ""),
   openaiApiKey: optional("OPENAI_API_KEY", ""),
+  xaiApiKey: optional("XAI_API_KEY", ""),
+  /** Grok model that searches X when something happens in a live game. Needs XAI_API_KEY. */
+  liveModel: optional("LIVE_MODEL", "grok-4.3"),
+  /** X search is billed per post fetched (about $0.15 a lookup), so lookups stop at this many a day. */
+  liveDailyLookupCap: Number(optional("LIVE_DAILY_LOOKUP_CAP", "15")),
+  /** ntfy topic URL for phone pushes, e.g. https://ntfy.sh/some-long-random-topic. Empty disables pushes. */
+  ntfyUrl: optional("NTFY_URL", ""),
   /** X (Twitter) is pay-per-read; both must be set to enable that intel source. */
   xBearerToken: optional("X_BEARER_TOKEN", ""),
   xListId: optional("X_LIST_ID", ""),

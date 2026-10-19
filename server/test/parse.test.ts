@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseNbaTeams, parseRoster } from "../src/yahoo/parse.ts";
+import { parseLoginGuid, parseNbaTeams, parseRoster } from "../src/yahoo/parse.ts";
 import { addDropXml, rosterPutXml } from "../src/yahoo/xml.ts";
+
+describe("parseLoginGuid", () => {
+  it("reads the signed-in user's guid", () => {
+    const json = { fantasy_content: { users: { 0: { user: [{ guid: "abc" }] }, count: 1 } } };
+    assert.equal(parseLoginGuid(json), "abc");
+  });
+});
 
 describe("parseNbaTeams", () => {
   it("walks nested league teams from the Yahoo JSON shape", () => {

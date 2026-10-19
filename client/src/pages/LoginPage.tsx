@@ -2,13 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 
-const ROSTER = 13;
-
 export function LoginPage() {
   const navigate = useNavigate();
   const params = new URLSearchParams(window.location.search);
   const yahooError = params.get("error");
-  const [teams, setTeams] = useState(12);
+  const [teams, setTeams] = useState(16);
   const [slot, setSlot] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +19,6 @@ export function LoginPage() {
       await api.localLogin();
       const { teamId } = await api.openLocalDraft({
         numTeams: teams,
-        rosterSize: ROSTER,
         draftPosition: slot ? Number(slot) : null,
       });
       navigate(`/teams/${teamId}/draft`);
@@ -48,7 +45,8 @@ export function LoginPage() {
         <div className="login__divider">or draft tonight</div>
         <form className="login__form" onSubmit={(event) => void openDraft(event)}>
           <p className="login__copy">
-            No Yahoo key needed. The board uses ESPN projections. During the draft, type each player the other teams take.
+            No Yahoo key needed. The board uses ESPN projections, and you type each player the other teams take. A
+            private room needs the Yahoo account that's in the draft: sign in above, then open a board from Teams.
           </p>
           <div className="login__fields">
             <label className="login__field">

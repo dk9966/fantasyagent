@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { EMPTY_LINE, type StatLine } from "../src/draft/categories.ts";
 import { mulberry32 } from "../src/backtest/rng.ts";
-import { fantasyWeeks, roundRobin, scoreMatchup, standings, startersOn, type SimPlayer } from "../src/backtest/season.ts";
+import { fantasyWeeks, playPlayoffs, roundRobin, scoreMatchup, standings, startersOn, type SimPlayer, type TeamResult } from "../src/backtest/season.ts";
 
 const line = (stats: Partial<StatLine>): StatLine => ({ ...EMPTY_LINE, ...stats });
 
@@ -83,11 +83,52 @@ describe("startersOn", () => {
   });
 
   it("picks starters on preseason value, not on what they went on to score", () => {
-    const roster = [center("a", 3), center("b", 2), center("c", 1), center("d", 0.5), center("e", 0.1)];
+    const roster = [center("a", 3), center("b", 2), center("c", 1), center("d", 0.5), center("e", 0.2), center("f", 0.1)];
     const games = Object.fromEntries(roster.map((p, i) => [p.playerKey, { 1: line({ PTS: 10 * (i + 1) }) }]));
-    // Two C and two Util slots: the four best by value start; e scored most but sits.
+    // Two C and three Util slots: the five best by value start; f scored most but sits.
     const starters = startersOn(1, roster, games);
-    assert.equal(starters.length, 4);
-    assert.ok(!starters.includes("e"));
+    assert.equal(starters.length, 5);
+    assert.ok(!starters.includes("f"));
+  });
+});
+
+describe("playPlayoffs", () => {
+  const empty = { w: 0, l: 0, t: 0 };
+  const seed = (slot: number): TeamResult => ({ slot, place: slot, pct: 0, record: empty, byCategory: {} as never });
+  const roster = (key: string): SimPlayer[] => [{ playerKey: key, positions: ["C"], value: 1 }];
+  const points = (bySlot: Record<number, number>, period: number) => {
+    const games: Record<string, Record<number, StatLine>> = {};
+    for (const [slot, pts] of Object.entries(bySlot)) games[`p${slot}`] = { ...games[`p${slot}`], [period]: line({ PTS: pts }) };
+    return games;
+  };
+
+  it("gives a tied week to the higher seed", () => {
+    const table = [seed(1), seed(2)];
+    const result = playPlayoffs({
+      table,
+      weeks: [[1]],
+      rosters: [roster("p1"), roster("p2")],
+      games: { ...points({ 1: 10 }, 1), ...points({ 2: 10 }, 1) },
+      categories: ["PTS"],
+      teams: 2,
+    });
+    assert.equal(result.champion, 1);
+    assert.equal(result.rounds[0]![0]!.winner, 1);
+  });
+
+  it("reseeds, so an upset does not stay in its original half", () => {
+    const table = [1, 2, 3, 4, 5, 6, 7, 8].map(seed);
+    const rosters = table.map((t) => roster(`p${t.slot}`));
+    const round1 = points({ 1: 5, 8: 30, 2: 20, 7: 1, 3: 20, 6: 1, 4: 20, 5: 1 }, 1);
+    const result = playPlayoffs({
+      table,
+      weeks: [[1], [2]],
+      rosters,
+      games: round1,
+      categories: ["PTS"],
+      teams: 8,
+    });
+    const pairs = result.rounds[1]!.map((m) => [m.higher, m.lower].sort((a, b) => a - b).join("-"));
+    assert.deepEqual(pairs.sort(), ["2-8", "3-4"]);
   });
 });
